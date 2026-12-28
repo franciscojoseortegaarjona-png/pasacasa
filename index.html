@@ -295,7 +295,7 @@
       <p class="sin-pago">Todavía no aceptamos encargos de pago.</p>
       <p class="texto">Envíanos fotos de una estancia, un plano o croquis, tu agencia, tu nombre y el enlace del anuncio.</p>
       <button class="btn btn-terracota" type="button" id="btnCopiar">Copiar texto de la solicitud</button>
-      <p class="hueco-correo" id="copiado" role="status" aria-live="polite">El correo de contacto todavía no está activo.</p>
+      <p class="hueco-correo" id="copiado" role="status" aria-live="polite">Responde a quien te ha pasado este enlace y pega el texto.</p>
     </div>
   </section>
 </main>
@@ -352,8 +352,9 @@
 var bc=document.getElementById("btnCopiar");
   if(bc) bc.addEventListener("click",function(){
     var t="Hola, quiero la muestra gratis de una estancia.\nAgencia: \nNombre: \nEnlace del anuncio: \nAdjunto fotos y plano/croquis de la estancia. Autorizo usarlos solo para preparar la muestra.";
-    function ok(){document.getElementById("copiado").textContent="Texto copiado. El correo de contacto todavía no está activo.";}
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok).catch(ok);}else{ok();}
+    function ko(){document.getElementById("copiado").textContent="No se ha podido copiar. Responde a quien te ha pasado este enlace con: agencia, nombre, enlace del anuncio, fotos y plano.";}
+    function ok(){document.getElementById("copiado").textContent="Texto copiado. Responde a quien te ha pasado este enlace y pégalo.";}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok).catch(ko);}else{ko();}
   });
 })();
 </script>
