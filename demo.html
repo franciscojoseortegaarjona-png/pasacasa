@@ -264,6 +264,23 @@
     html{scroll-behavior:auto}
     *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
   }
+  @media(max-width:640px){
+    html:not(.embed) .hero-sub,html:not(.embed) .hero-ctas{display:none}
+    html:not(.embed) .hero h1{font-size:23px}
+    html:not(.embed) .viewport{height:min(430px,58dvh)}
+  }
+  html.embed #startTour,html.embed .stage-lower{display:none!important}
+  html.embed .segmented{flex:1 1 auto}
+  html.embed .mq-hint{display:none!important}
+  html.embed .photo-btn{top:8px;right:8px;padding:8px 12px;font-size:12.5px}
+  html.embed .stage:has(.tour-bar.on) .stage-toolbar,html.embed .stage:has(.tour-bar.on) .room-tag,
+  html.embed .stage:has(.tour-bar.on) .photo-btn{display:none!important}
+  html.embed .stage:has(.tour-bar.on) .tour-bar{margin-top:8px;padding:8px 10px}
+  html.embed .tour-main{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  html.embed .tour-main .tour-caption{grid-column:1/-1;font-size:13px}
+  html.embed .tour-main button{font-size:12px;padding:6px 2px;gap:2px;min-width:0}
+  html.embed .tour-main button .icon{display:none}
+  html.embed .tour-steps{display:none}
 </style>
 <style>
   /* Modo incrustado en la landing: misma maqueta y mismo codigo, solo se
@@ -564,9 +581,8 @@
       <li><span><strong>Recibes un enlace</strong> con la estancia recreada y marca de agua, listo para abrir en el móvil.</span></li>
     </ol>
     <div class="correo-box">
-      <p><strong>Responde al correo que te enviamos</strong> (o escríbenos por el mismo canal) con:</p>
-      <p><strong>Asunto:</strong> Muestra PasaCasa</p>
-      <p>Agencia: / Nombre: / Enlace del anuncio:</p>
+      <p><strong>Ten a mano:</strong> fotos de la estancia, plano o croquis, agencia, nombre y enlace del anuncio.</p>
+      <p>El correo de contacto todavía no está activo.</p>
     </div>
     <button class="btn btn-terra" type="button" id="ctaOk">Cerrar</button>
     <p class="sheet-note">Muestra de una estancia · Con marca de agua</p>
@@ -707,7 +723,7 @@ var dirty=true,lastTs=0,frameTimes=[];
 function overviewPose(zoomMul,heightMul){
  var aspect=(canvas.clientWidth||390)/Math.max(1,canvas.clientHeight||560);
  var fit=aspect<.72?11.7:aspect<1.05?11.6:aspect<1.5?11.2:10.8;
- var r=fit*state.orbit.zoom*(zoomMul||1);
+ var r=fit*state.orbit.zoom*(zoomMul||1)*(document.documentElement.classList.contains("embed")&&aspect<1.5?.8:1);
  var horiz=r*Math.cos(state.orbit.el),z=r*Math.sin(state.orbit.el)*(heightMul||1);
  var c=V(5,4.28,0);
  return{pos:V(c.x+Math.sin(state.orbit.az)*horiz,c.y+Math.cos(state.orbit.az)*horiz,z),look:V(5,4.25,.1)};
@@ -1512,7 +1528,7 @@ function renderScene(cv,st,opts){
   rg.addColorStop(1,"rgba(255,190,92,0)");
   c.fillStyle=rg;c.beginPath();c.arc(p.x,p.y,r,0,Math.PI*2);c.fill();
  });
- if(opts.labels!==false&&st.focusBlend<.72){
+ if(opts.labels!==false&&st.focusBlend<.72&&!(w<520&&document.documentElement.classList.contains("embed"))){
   var alpha=1-st.focusBlend/.72;
   c.font='800 '+clamp(w*.022,11,14.5)+'px "Open Sans",sans-serif';
   c.textAlign="center";c.textBaseline="middle";
