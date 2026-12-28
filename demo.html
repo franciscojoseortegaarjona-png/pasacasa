@@ -845,8 +845,8 @@ function setOverviewCamera(){var p=overviewPose();state.cam=p.pos;state.look=p.l
    hacia encimera, alicatado azul, mesa y jarrón. En móvil, pose intacta. */
 function roomPose(r){
  var aspect=(canvas.clientWidth||390)/Math.max(1,canvas.clientHeight||560);
- if(aspect>=1.05&&r.id==="salon")return{pos:V(6.3,6.9,2.7),look:V(6.0,5.45,.45)};
- if(aspect>=1.05&&r.id==="cocina")return{pos:V(3.85,6.15,2.1),look:V(1.35,4.55,1.05)};
+ if(aspect>=1.05&&r.id==="salon")return{pos:V(7.8,3.85,2.55),look:V(5.45,5.8,.85)};
+ if(aspect>=1.05&&r.id==="cocina")return{pos:V(3.55,5.95,1.88),look:V(1.1,4.85,1.12)};
  return{pos:r.cam,look:r.look};
 }
 
@@ -1623,7 +1623,7 @@ function cameraBasis(st){
  return{f:forward,r:right,u:up};
 }
 function cameraFov(aspect,mode){
- if(mode!=="model")return aspect<.72?84:aspect<1.05?82:(state.currentId==="salon"||state.currentId==="cocina"?96:78);
+ if(mode!=="model")return aspect<.72?84:aspect<1.05?82:(state.currentId==="salon"||state.currentId==="cocina"?84:78);
  return aspect<.72?96:aspect<1.05?84:78;
 }
 function projectPoint(p,st,w,h){
@@ -2254,12 +2254,26 @@ function animateReturn(fromRoomId,dur){
 
 /* ---------- interfaz ---------- */
 var roomBar=$("roomBar"),planSvg=$("planSvg"),roomSelect=$("roomSelect");
+/* Al entrar desde la navegación inferior o el plano, el lienzo queda
+   entero bajo la cabecera fija, no cortado por arriba. */
+function revealViewport(){
+ if(document.documentElement.classList.contains("embed"))return window.scrollY;
+ var vp=$("viewport"),bar=document.querySelector(".topbar");
+ if(!vp)return window.scrollY;
+ var target=window.scrollY+vp.getBoundingClientRect().top-((bar?bar.offsetHeight:0)+10);
+ window.scrollTo(0,Math.max(0,target));
+ return window.scrollY;
+}
+function enterRoomVisible(id){
+ stopTour();goRoom(id,true);revealViewport();
+ requestAnimationFrame(revealViewport);setTimeout(revealViewport,60);
+}
 TOUR.forEach(function(r){
  var b=document.createElement("button");
  b.type="button";b.className="room-btn";b.setAttribute("data-room",r.id);b.setAttribute("aria-pressed","false");
  b.innerHTML='<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+r.icon+"</svg>"+r.name;
  b.addEventListener("pointerdown",function(e){e.preventDefault()}); /* foco sin desplazar página ni cortar lienzo */
- b.addEventListener("click",function(){var sy=window.scrollY;stopTour();goRoom(r.id,true);requestAnimationFrame(function(){window.scrollTo(0,sy)});setTimeout(function(){window.scrollTo(0,sy)},60)});
+ b.addEventListener("click",function(){enterRoomVisible(r.id)});
  roomBar.appendChild(b);
  var option=document.createElement("option");option.value=r.id;option.textContent=r.name;roomSelect.appendChild(option);
 });
@@ -2283,7 +2297,7 @@ ROOMS.forEach(function(r){
  }else{
   g.appendChild(svgEl("text",{x:planOx+r.cx*planScale,y:planOy+r.cy*planScale+4,"text-anchor":"middle"},label));
  }
- function go(){var sy=window.scrollY;stopTour();goRoom(r.id,true);requestAnimationFrame(function(){window.scrollTo(0,sy)});setTimeout(function(){window.scrollTo(0,sy)},60)}
+ function go(){enterRoomVisible(r.id)}
  g.addEventListener("pointerdown",function(e){e.preventDefault()});
  g.addEventListener("click",go);
  g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}});
@@ -2345,15 +2359,14 @@ function syncUI(){
  if(state.currentId){
   var r=byId[state.currentId];
   var cx=planOx+r.cx*planScale,y=planOy+r.cy*planScale;
-  var labelWords=(r.id==="pasillo"?"Pasillo":r.name).split(" ");
-  var labelChars=Math.max.apply(null,labelWords.map(function(w){return w.length}));
-  var roomLeft=planOx+r.rectDisplay[0]*planScale,roomRight=roomLeft+r.rect[2]*planScale;
-  /* Marcador junto a la etiqueta, nunca sobre sus letras. */
-  var x=clamp(cx-labelChars*3.7-18,roomLeft+12,roomRight-12);
+  var roomLeft=planOx+r.rectDisplay[0]*planScale;
+  var roomTop=planOy+r.rectDisplay[1]*planScale;
+  /* Marcador en la esquina de la estancia, nunca sobre las letras. */
+  var x=roomLeft+14,markerY=roomTop+14;
   var lx=clamp(cx,48,252),ly=clamp(y>205?y-30:y+30,18,238);
   [here.ring,here.dot,here.pill,here.label].forEach(function(n){n.removeAttribute("hidden")});
-  here.ring.setAttribute("cx",x);here.ring.setAttribute("cy",y);
-  here.dot.setAttribute("cx",x);here.dot.setAttribute("cy",y);
+  here.ring.setAttribute("cx",x);here.ring.setAttribute("cy",markerY);
+  here.dot.setAttribute("cx",x);here.dot.setAttribute("cy",markerY);
   here.pill.setAttribute("x",lx-38);here.pill.setAttribute("y",ly-14);
   here.label.setAttribute("x",lx);here.label.setAttribute("y",ly);
  }else{
@@ -2429,7 +2442,7 @@ roomSelect.addEventListener("change",function(){
 });
 $("exitEmbedBtn").addEventListener("click",function(){
  if(window.parent!==window)window.parent.postMessage({pasacasa:"desampliar"},location.origin);
- else location.href=new URL("index.html#portada",location.href).href;
+ else location.href=new URL("index.html?v=20261228b#portada",location.href).href;
 });
 if(window.parent===window)$("exitEmbedBtn").hidden=false;
 $("heroExplore").addEventListener("click",function(){

@@ -211,11 +211,11 @@
     <p class="subtitulo">Para inmobiliarias de Sevilla: con fotos y plano, un recorrido 3D aproximado en el móvil.</p>
     <div class="demo-marco" id="demoMarco">
       <img class="fotograma" width="1280" height="960" fetchpriority="high" decoding="async" src="assets/demo-fotograma.svg" alt="Maqueta 3D del Piso Azahar, vivienda ficticia, vista desde arriba" />
-      <iframe id="demoFrame" data-src="demo.html?embed=1" title="Demo recorrible Piso Azahar, vivienda ficticia" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+      <iframe id="demoFrame" data-src="demo.html?embed=1&v=20261228b" title="Demo recorrible Piso Azahar, vivienda ficticia" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
     </div>
     <div class="portada-acciones">
       <button class="btn btn-terracota" type="button" id="btnRecorrer">Recorrer la demo</button>
-      <a class="btn btn-claro" href="demo.html" id="btnAmpliar" aria-label="Ampliar la demo a pantalla completa">Ampliar</a>
+      <a class="btn btn-claro" href="demo.html?v=20261228b" id="btnAmpliar" aria-label="Ampliar la demo a pantalla completa">Ampliar</a>
       <a class="btn btn-claro" href="#muestra">Muestra gratis</a>
     </div>
   </div>
@@ -363,9 +363,9 @@
   function ampliar(){
     if (marco.requestFullscreen) {
       var p = marco.requestFullscreen();
-      if (p && p.catch) p.catch(function(){ location.href = "demo.html"; });
+      if (p && p.catch) p.catch(function(){ location.href = "demo.html?v=20261228b"; });
     } else {
-      location.href = "demo.html";
+      location.href = "demo.html?v=20261228b";
     }
   }
   document.getElementById("btnAmpliar").addEventListener("click", function(e){e.preventDefault();ampliar();});
