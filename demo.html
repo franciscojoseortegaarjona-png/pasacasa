@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
+<meta name="theme-color" content="#16243A" />
 <link rel="icon" href="data:," />
 <link rel="canonical" href="https://franciscojoseortegaarjona-png.github.io/pasacasa/demo.html" />
 <meta property="og:title" content="PasaCasa — Demo Piso Azahar" />
@@ -1879,8 +1880,11 @@ function render(){
  state.lastRenderMs=performance.now()-t0;
  dirty=false;
 }
+var baVisible=false,baPendiente=false;
 function renderBA(){
  var ba=$("baCanvas");if(!ba)return;
+ if(document.documentElement.classList.contains("embed"))return;
+ if(!baVisible){baPendiente=true;return}
  var st=Object.assign({},state,{
   mode:"room",currentId:"salon",focusId:"salon",focusBlend:1,backdrop:.25,
   cam:byId.salon.cam,look:byId.salon.look,highlightId:null,highlightAmt:0,
@@ -2759,7 +2763,7 @@ setOverviewCamera();
 setRoomInfo(null);
 syncUI();
 render();
-renderBA();
+if("IntersectionObserver" in window){new IntersectionObserver(function(e){if(e[0].isIntersecting){baVisible=true;renderBA();}},{rootMargin:"300px"}).observe($("antes-despues"));}else{baVisible=true;renderBA();}
 requestAnimationFrame(tick);
 if(document.fonts&&document.fonts.ready){
  document.fonts.ready.then(function(){
