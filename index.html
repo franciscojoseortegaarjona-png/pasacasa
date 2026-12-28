@@ -339,6 +339,9 @@
   /* El fotograma real se ve mientras carga la demo; al cargar, la demo lo cubre. */
   var tourPendiente=false;
   function cargarDemo(){if(!frame.src)frame.src=frame.dataset.src;}
+  function enviarEstadoPantalla(){
+    if(frame.contentWindow&&frame.src)frame.contentWindow.postMessage({pasacasa:"fullscreen",active:document.fullscreenElement===marco},location.origin);
+  }
   addEventListener("message",function(e){
     if(e.origin!==location.origin||!e.data||e.data.pasacasa!=="desampliar")return;
     if(document.fullscreenElement===marco){
@@ -346,7 +349,12 @@
       if(salida&&salida.catch)salida.catch(function(){marco.scrollIntoView({behavior:"smooth",block:"center"});});
     }else marco.scrollIntoView({behavior:"smooth",block:"center"});
   });
-  frame.addEventListener("load", function(){ frame.classList.add("cargada"); if(tourPendiente){tourPendiente=false;frame.contentWindow.postMessage({pasacasa:"tour"},location.origin);} });
+  document.addEventListener("fullscreenchange",enviarEstadoPantalla);
+  frame.addEventListener("load", function(){
+    frame.classList.add("cargada");
+    enviarEstadoPantalla();
+    if(tourPendiente){tourPendiente=false;frame.contentWindow.postMessage({pasacasa:"tour"},location.origin);}
+  });
   if("requestIdleCallback" in window)requestIdleCallback(cargarDemo,{timeout:2500});else setTimeout(cargarDemo,1200);
   marco.addEventListener("pointerdown",cargarDemo,{once:true});
 

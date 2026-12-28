@@ -134,7 +134,8 @@
   .room-nav[hidden],.exit-embed-btn[hidden]{display:none}
   .exit-embed-btn{display:none;position:absolute;top:62px;right:12px;z-index:9;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid rgba(22,36,58,.16);border-radius:999px;background:rgba(255,252,244,.96);color:var(--navy);font:700 13px "Montserrat",sans-serif;box-shadow:0 5px 16px rgba(22,36,58,.18)}
   .exit-embed-btn:hover{background:#fff}
-  html.embed .room-nav,html.embed .exit-embed-btn{display:flex}
+  .exit-embed-btn:not([hidden]){display:flex}
+  html.embed .room-nav{display:flex}
   .photo-btn{position:absolute;top:12px;right:12px;z-index:8;display:inline-flex;align-items:center;gap:7px;background:rgba(255,252,244,.96);color:var(--navy);font-size:13.5px;padding:10px 15px;border-radius:999px;box-shadow:0 8px 20px rgba(22,36,58,.25)}
   .photo-btn .icon{width:17px;height:17px;color:var(--terra-d)}
   .mq-hint{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);z-index:6;background:rgba(22,36,58,.94);color:#F6F1E8;font-size:13px;padding:8px 13px;border-radius:999px;max-width:calc(100% - 28px);text-align:center;pointer-events:none;transition:opacity .25s}
@@ -356,7 +357,12 @@
   if(new URLSearchParams(location.search).get("embed")==="1"){
     document.documentElement.classList.add("embed");
     addEventListener("message",function(e){
-      if(e.origin===location.origin&&e.data&&e.data.pasacasa==="tour"){var b=document.getElementById("startTour");if(b)b.click();}
+      if(e.origin!==location.origin||!e.data)return;
+      if(e.data.pasacasa==="tour"){var b=document.getElementById("startTour");if(b)b.click();}
+      if(e.data.pasacasa==="fullscreen"){
+        var exit=document.getElementById("exitEmbedBtn");
+        if(exit)exit.hidden=!e.data.active;
+      }
     });
   }
 </script>
@@ -477,7 +483,7 @@
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>
           </button>
         </div>
-        <button class="exit-embed-btn" type="button" id="exitEmbedBtn" aria-label="Desampliar y volver a la web">
+        <button class="exit-embed-btn" type="button" id="exitEmbedBtn" aria-label="Desampliar y volver a la web" hidden>
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3"/></svg>
           Desampliar
         </button>
@@ -741,10 +747,10 @@ var byId={};ROOMS.forEach(function(r,i){
  byId[r.id]=r;
  if(r.id==="balcon")return;
  if(r.id==="pasillo"){
-  r.cam=V(11.2,r.cy,2.65);r.look=V(5,r.cy,.72);
+  r.cam=V(11.2,r.cy,3.2);r.look=V(5,r.cy,.72);
  }else{
   var margin=Math.min(.6,Math.max(.35,Math.min(r.rect[2],r.rect[3])*.17));
-  r.cam=V(10-(r.rect[0]+r.rect[2]+margin),r.rect[1]+r.rect[3]+margin,2.65);
+  r.cam=V(10-(r.rect[0]+r.rect[2]/2),r.rect[1]+r.rect[3]+margin,3.8);
   r.look=V(10-(r.rect[0]+r.rect[2]/2),r.cy,.72);
  }
 });
@@ -1163,9 +1169,9 @@ function buildScene(st){
  function wallHeight(wall,mid){
   var exterior=!wall[5];
   var side=cameraSideAmt(mid[0],mid[1]);
-  var overviewH=exterior?lerp(2.4,1.55,side):lerp(2.15,1.35,side);
+  var overviewH=exterior?lerp(2.75,1.9,side):lerp(2.5,1.7,side);
   if(!focusRoom)return overviewH*raise;
-  var roomH=lerp(1.55,1.25,side);
+  var roomH=lerp(1.8,1.5,side);
   var belongs=wall[4]===focusRoom.id||wall[5]===focusRoom.id||wallTouchesFocus(wall);
   if(belongs&&camInsideFocus){
    var focusAmt=smooth01((blend-.82)/.18);
@@ -1198,7 +1204,7 @@ function buildScene(st){
    {x:rr[0],y:rr[1]+rr[3]/2,w:rr[3]+rw,d:rw,yaw:Math.PI/2,mid:[rr[0],rr[1]+rr[3]/2]},
    {x:rr[0]+rr[2],y:rr[1]+rr[3]/2,w:rr[3]+rw,d:rw,yaw:Math.PI/2,mid:[rr[0]+rr[2],rr[1]+rr[3]/2]}
   ].forEach(function(edge){
-   var h=lerp(2.4,1.45,cameraSideAmt(edge.mid[0],edge.mid[1]));
+   var h=lerp(2.85,1.95,cameraSideAmt(edge.mid[0],edge.mid[1]));
    box(edge.x,edge.y,0,edge.w,edge.d,h,rc,edge.yaw,
     {noShadow:true,noRaise:true,topColor:"#D7CBB6"});
   });
@@ -1571,7 +1577,7 @@ function cameraBasis(st){
  return{f:forward,r:right,u:up};
 }
 function cameraFov(aspect,mode){
- if(mode!=="model")return aspect<.72?84:aspect<1.05?78:74;
+ if(mode!=="model")return aspect<.72?90:aspect<1.05?86:80;
  return aspect<.72?96:aspect<1.05?84:78;
 }
 function projectPoint(p,st,w,h){
@@ -2372,6 +2378,7 @@ $("exitEmbedBtn").addEventListener("click",function(){
  if(window.parent!==window)window.parent.postMessage({pasacasa:"desampliar"},location.origin);
  else location.href=new URL("index.html#portada",location.href).href;
 });
+if(window.parent===window)$("exitEmbedBtn").hidden=false;
 $("heroExplore").addEventListener("click",function(){
  showModel(true);
  $("recorrido").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
