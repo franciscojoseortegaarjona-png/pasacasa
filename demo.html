@@ -863,11 +863,11 @@ function roomPose(r){
    salon:{pos:V(4.68,4.18,2.28),look:V(6.28,5.92,.7)},
    balcon:{pos:V(5.8,6.28,2.28),look:V(5.8,8.18,.62)},
    cocina:{pos:V(3.85,6.28,2.36),look:V(1.35,4.55,.82)},
-   recibidor:{pos:V(7.95,6.92,2.26),look:V(9.05,4.65,.85)},
+   recibidor:{pos:V(8.05,6.82,2.42),look:V(9.45,4.75,.45)},
    pasillo:{pos:V(9.02,3.4,1.72),look:V(2.35,3.42,1.04)},
-   dorm1:{pos:V(6.42,2.98,2.38),look:V(8.38,1.12,.62)},
-   dorm2:{pos:V(4.18,2.98,2.38),look:V(1.82,1.02,.68)},
-   bano:{pos:V(4.22,2.98,2.34),look:V(5.58,.92,.78)}
+   dorm1:{pos:V(6.75,2.62,2.38),look:V(8.38,1.12,.62)},
+   dorm2:{pos:V(3.85,2.62,2.38),look:V(1.82,1.02,.68)},
+   bano:{pos:V(4.52,2.62,2.34),look:V(5.58,.92,.78)}
   };
   if(movil[r.id])return movil[r.id];
  }
@@ -1240,7 +1240,7 @@ function buildScene(st){
    var focusAmt=smooth01((blend-.82)/.18);
    var towardLook=(mid[0]-viewCx)*lookDx+(mid[1]-viewCy)*lookDy;
    roomH=lerp(roomH,2.45,focusAmt);
-   roomH=lerp(roomH,.58,smooth01((towardLook-.35)/.7)*focusAmt);
+   /* los muros del fondo quedan a altura completa: la estancia se ve cerrada */
   }else{
    /* Muros lejanos a la estancia enfocada y del lado contrario a la cámara:
       altura intermedia, ni tapando la vista ni desapareciendo al mirar por
@@ -1769,8 +1769,8 @@ function renderScene2D(cv,st,opts){
    obstacles.push({x1:0,y1:h*.76,x2:w*.78,y2:h*.88});               /* aviso corto */
    obstacles.push({x1:w*.22,y1:h-150,x2:w*.78,y2:h});               /* botón final */
   }else{
-   obstacles.push({x1:w-198,y1:0,x2:w,y2:58});                       /* Ver foto de origen */
-   obstacles.push({x1:w/2-138,y1:h-106,x2:w/2+138,y2:h-54});         /* pista inferior */
+   obstacles.push((document.documentElement.classList.contains("embed")?{x1:0,y1:0,x2:w,y2:58}:{x1:w-198,y1:0,x2:w,y2:58}),(document.documentElement.classList.contains("embed")?{x1:w-184,y1:58,x2:w,y2:112}:{x1:0,y1:0,x2:0,y2:0}));                       /* Ver foto de origen */
+   obstacles.push({x1:w/2-138,y1:h-106,x2:w/2+138,y2:h-54},{x1:w-112,y1:h-66,x2:w,y2:h});         /* pista inferior */
    obstacles.push({x1:0,y1:h-58,x2:Math.min(340,w*.8),y2:h});        /* aviso corto */
   }
   function clampItem(it){
@@ -2031,7 +2031,7 @@ function drawOverlay(cv,st,opts,sceneData){
    });
    var obstacles=st.mode==="capture"?
      [{x1:0,y1:0,x2:Math.min(300,w*.5),y2:92},{x1:0,y1:h*.76,x2:w*.78,y2:h*.88},{x1:w*.22,y1:h-150,x2:w*.78,y2:h}]:
-     [{x1:w-198,y1:0,x2:w,y2:58},{x1:w/2-138,y1:h-106,x2:w/2+138,y2:h-54},{x1:0,y1:h-58,x2:Math.min(340,w*.8),y2:h}];
+     [(document.documentElement.classList.contains("embed")?{x1:0,y1:0,x2:w,y2:58}:{x1:w-198,y1:0,x2:w,y2:58}),(document.documentElement.classList.contains("embed")?{x1:w-184,y1:58,x2:w,y2:112}:{x1:0,y1:0,x2:0,y2:0}),{x1:w/2-138,y1:h-106,x2:w/2+138,y2:h-54},{x1:w-112,y1:h-66,x2:w,y2:h},{x1:0,y1:h-58,x2:Math.min(340,w*.8),y2:h}];
    for(var iter=0;iter<110;iter++){
      var spring=iter<80?.022:0;
      items.forEach(function(it){it.x+=(it.ax-it.x)*spring;it.y+=(it.ay-it.y)*spring});
