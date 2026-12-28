@@ -51,7 +51,7 @@
   .btn-ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
   .btn-small{padding:10px 18px;font-size:15px}
 
-  .topbar{position:sticky;top:0;z-index:40;background:rgba(246,241,232,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .topbar{position:sticky;top:0;z-index:40;background:#F6F1E8;border-bottom:1px solid var(--line)} /* arreglo móvil: cabecera opaca, sin texto fantasma */
   .topbar-in{display:flex;align-items:center;gap:12px;padding:10px 0}
   .brand{display:flex;align-items:center;gap:10px;font-family:"Montserrat",sans-serif;font-weight:900;font-size:21px;min-width:0;line-height:1.12}
   .brand-mark{width:38px;height:38px;flex:none;border-radius:11px;background:var(--navy);display:grid;place-items:center;color:var(--resalte)}
@@ -138,7 +138,7 @@
   html.embed .room-nav{display:flex}
   .photo-btn{position:absolute;top:12px;right:12px;z-index:8;display:inline-flex;align-items:center;gap:7px;background:rgba(255,252,244,.96);color:var(--navy);font-size:13.5px;padding:10px 15px;border-radius:999px;box-shadow:0 8px 20px rgba(22,36,58,.25)}
   .photo-btn .icon{width:17px;height:17px;color:var(--terra-d)}
-  .mq-hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:6;background:rgba(22,36,58,.92);color:#F6F1E8;font-size:11.5px;line-height:1.25;padding:6px 10px;border-radius:999px;width:max-content;max-width:calc(100% - 116px);text-align:center;pointer-events:none;transition:opacity .25s}
+  .mq-hint{position:absolute;left:12px;bottom:64px;transform:none;z-index:6; /* arreglo móvil: pastilla dentro, sin solape con zoom */background:rgba(22,36,58,.92);color:#F6F1E8;font-size:11.5px;line-height:1.25;padding:6px 10px;border-radius:999px;width:max-content;max-width:calc(100% - 24px);text-align:left;pointer-events:none;transition:opacity .25s}
   .room-tag{position:absolute;left:14px;bottom:62px;z-index:6;background:rgba(22,36,58,.94);color:#F6F1E8;border-radius:14px;padding:10px 15px;pointer-events:none;max-width:calc(100% - 28px);opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}
   .room-tag.on{opacity:1;transform:none}
   .room-tag strong{display:block;font-family:"Montserrat",sans-serif;font-weight:900;font-size:20px;line-height:1.15}
@@ -780,6 +780,8 @@ var byId={};ROOMS.forEach(function(r,i){
   var margin=Math.min(.6,Math.max(.35,Math.min(r.rect[2],r.rect[3])*.17));
   r.cam=V(10-(r.rect[0]+r.rect[2]/2),r.rect[1]+r.rect[3]+margin,3.8);
   r.look=V(10-(r.rect[0]+r.rect[2]/2),r.cy,.72);
+  /* arreglo móvil: salón centrado y ampliado, sin media pared vacía */
+  if(r.id==="salon"){r.cam=V(6.0,7.18,2.62);r.look=V(6.0,5.42,.78);}
  }
 });
 var TOUR=ROOMS.slice();
@@ -1440,9 +1442,9 @@ function buildScene(st){
   /* encimera norte y este, baldosa azul de fondo */
   box(7.9,4.22,0,3.9,.58,.9,"#EFE7D8",0,{});
   box(7.9,4.22,.9,3.95,.62,.07,"#D8C7A8",0,{noShadow:true});
-  box(7.9,3.96,.97,3.9,.05,.55,"#EFE7D8",0,{noShadow:true});
+  box(7.9,3.96,.97,3.9,.05,.55,"#7FA3C8",0,{noShadow:true}); /* arreglo móvil: alicatado azul visible */
   for(var ti=0;ti<12;ti++)for(var tj=0;tj<2;tj++){
-   box(6.18+ti*.31,3.925,1.08+tj*.27,.17,.025,.17,(ti+tj)%2?"#3E6396":"#7FA3C8",Math.PI/4,{noShadow:true});
+   box(6.18+ti*.31,4.005,1.08+tj*.27,.17,.025,.17,(ti+tj)%2?"#2F5280":"#DCEBF2",Math.PI/4,{noShadow:true});
   }
   box(7.9,4.08,1.62,3.7,.3,.06,"#B98A58",0,{noShadow:true});
   box(7.9,4.08,2.02,3.7,.3,.06,"#B98A58",0,{noShadow:true});
@@ -1462,7 +1464,7 @@ function buildScene(st){
   });
   box(6.18,4.28,0,.68,.66,1.86,"#D5D8DA",0,{});
   box(6.18,4.63,.95,.56,.03,.72,"#B9C0C4",0,{noShadow:true});
-  box(9.35,4.28,.97,.5,.4,.34,"#C65A35",0,{noShadow:true});
+  cyl(9.35,4.28,.97,.13,.3,"#B85A38",{seg:12,noShadow:true});sphere(9.35,4.28,1.42,.16,"#3A7D5C",{seg:8,rings:3,noShadow:true}); /* arreglo móvil: jarrón terracota, no caja naranja */
   /* zona de lavadero */
   box(6.45,6.58,0,.72,.62,.86,"#F2F4F4",0,{noCullTop:true});
   cyl(6.45,6.9,.42,.23,.04,"#EFE7D8",{seg:16,noShadow:true});
@@ -2057,7 +2059,7 @@ function drawPlan(c,w,h,amt){
   c.font='800 '+clamp(scale*.34,11,19)+'px "Open Sans",sans-serif';
   var words=r.name.split(" ");
   if(r.id==="pasillo")c.fillText("Pasillo",x+rw/2,y+rh/2);
-  else if(words.length>1&&rw<scale*2.6){
+  else if(words.length>1&&rw<scale*4.2){ /* arreglo móvil: etiqueta plano dentro del recuadro */
    c.fillText(words[0],x+rw/2,y+rh/2-11);
    c.fillText(words.slice(1).join(" "),x+rw/2,y+rh/2+12);
   }else c.fillText(r.name,x+rw/2,y+rh/2);
@@ -2247,7 +2249,7 @@ TOUR.forEach(function(r){
  var b=document.createElement("button");
  b.type="button";b.className="room-btn";b.setAttribute("data-room",r.id);b.setAttribute("aria-pressed","false");
  b.innerHTML='<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+r.icon+"</svg>"+r.name;
- b.addEventListener("click",function(){stopTour();goRoom(r.id,true)});
+ b.addEventListener("click",function(){var sy=window.scrollY;stopTour();goRoom(r.id,true);requestAnimationFrame(function(){window.scrollTo(0,sy)});setTimeout(function(){window.scrollTo(0,sy)},60)}); /* arreglo móvil: sin salto de página al entrar */
  roomBar.appendChild(b);
  var option=document.createElement("option");option.value=r.id;option.textContent=r.name;roomSelect.appendChild(option);
 });
@@ -2265,13 +2267,13 @@ ROOMS.forEach(function(r){
   width:r.rect[2]*planScale,height:r.rect[3]*planScale,rx:6,fill:r.planColor,stroke:"#9DB8A4","stroke-width":2}));
  var label=r.id==="pasillo"?"Pasillo":r.name;
  var words=label.split(" ");
- if(words.length>1&&r.rect[2]<2.6){
+ if(words.length>1&&(r.rect[2]<2.6||r.id==="dorm1"||r.id==="salon")){ /* arreglo móvil: Dormitorio principal en dos líneas */
   g.appendChild(svgEl("text",{x:planOx+r.cx*planScale,y:planOy+r.cy*planScale-4,"text-anchor":"middle"},words[0]));
   g.appendChild(svgEl("text",{x:planOx+r.cx*planScale,y:planOy+r.cy*planScale+11,"text-anchor":"middle"},words.slice(1).join(" ")));
  }else{
   g.appendChild(svgEl("text",{x:planOx+r.cx*planScale,y:planOy+r.cy*planScale+4,"text-anchor":"middle"},label));
  }
- function go(){stopTour();goRoom(r.id,true)}
+ function go(){var sy=window.scrollY;stopTour();goRoom(r.id,true);requestAnimationFrame(function(){window.scrollTo(0,sy)});setTimeout(function(){window.scrollTo(0,sy)},60)}
  g.addEventListener("click",go);
  g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}});
  planSvg.appendChild(g);
@@ -2332,7 +2334,7 @@ function syncUI(){
  if(state.currentId){
   var r=byId[state.currentId];
   var x=planOx+r.cx*planScale,y=planOy+r.cy*planScale;
-  var lx=clamp(x,48,252),ly=clamp(y-24,18,238);
+  var lx=clamp(x,48,252),ly=clamp(y>205?y-30:y+30,18,238); /* arreglo móvil: marcador no tapa Cocina */
   [here.ring,here.dot,here.pill,here.label].forEach(function(n){n.removeAttribute("hidden")});
   here.ring.setAttribute("cx",x);here.ring.setAttribute("cy",y);
   here.dot.setAttribute("cx",x);here.dot.setAttribute("cy",y);
