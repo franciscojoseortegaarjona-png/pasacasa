@@ -204,8 +204,8 @@
   .step h3{font-size:21px;margin-bottom:8px}.step p{color:var(--muted);font-size:15.5px}
   .step-icon{position:absolute;top:22px;right:22px;color:var(--terra-d)}.step-icon .icon{width:26px;height:26px}
 
-  .ba{position:relative;margin-top:28px;border-radius:26px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);aspect-ratio:4/3.3;background:var(--card2);touch-action:none;user-select:none;-webkit-user-select:none}
-  @media(min-width:720px){.ba{aspect-ratio:16/8.6}}
+  .ba{position:relative;margin:28px auto 0;max-width:980px;border-radius:26px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);aspect-ratio:4/3;background:var(--card2);touch-action:none;user-select:none;-webkit-user-select:none}
+  
   .ba-layer{position:absolute;inset:0}.ba-layer canvas,.ba-layer img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
   #baFallbackCanvas{display:none}
   .ba-photo{clip-path:inset(0 calc(100% - var(--pos,50%)) 0 0);z-index:2}
@@ -270,8 +270,8 @@
   .photo-overlay{position:fixed;inset:0;z-index:85;background:rgba(22,36,58,.82);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:14px}
   .photo-overlay.on{display:flex}
   .photo-card{background:var(--card);border-radius:24px;max-width:920px;width:100%;overflow:hidden;box-shadow:var(--shadow);max-height:94dvh}
-  .photo-frame{position:relative;background:var(--navy)}
-  .photo-frame img{width:100%;height:auto;max-height:72dvh;object-fit:contain;display:block}
+  .photo-frame{position:relative;background:var(--navy);aspect-ratio:4/3}
+  .photo-frame img{width:100%;height:100%;object-fit:contain;display:block}
   .photo-label{position:absolute;top:14px;left:14px;z-index:3;background:rgba(22,36,58,.94);color:#F6F1E8;font-size:14px;padding:8px 14px;border-radius:999px}
   .photo-aviso{position:absolute;left:14px;right:14px;bottom:14px;z-index:3;background:rgba(22,36,58,.94);color:#F6F1E8;font-size:13px;text-align:center;padding:9px 12px;border-radius:10px}
   .photo-meta{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:17px 20px 19px}
@@ -316,10 +316,11 @@
   html.embed .tour-main button{font-size:12px;padding:6px 2px;gap:2px;min-width:0}
   html.embed .tour-main button .icon{display:none}
   html.embed .tour-steps{display:none}
-.photo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.photo-grid button{padding:0;border:0;border-radius:16px;overflow:hidden;background:#fff;cursor:pointer;text-align:left;box-shadow:0 4px 18px rgba(20,30,50,.12)}
+.photo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-items:stretch}
+.photo-grid button{display:flex;flex-direction:column;height:100%;padding:0;border:0;border-radius:16px;overflow:hidden;background:#fff;cursor:pointer;text-align:left;box-shadow:0 4px 18px rgba(20,30,50,.12)}
 .photo-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
-.photo-grid span{display:block;padding:10px 12px;font-weight:700;color:#16324f}
+.photo-grid span{display:block;padding:10px 12px;font-weight:700;color:#16324f;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:480px){.photo-grid span{font-size:13px;padding:9px 10px}}
 @media(min-width:760px){.photo-grid{grid-template-columns:repeat(4,1fr)}}
 </style>
 <style>
@@ -669,7 +670,7 @@
 <div class="photo-overlay" id="photoOverlay" role="dialog" aria-modal="true" aria-labelledby="photoTitle" hidden>
   <div class="photo-card">
     <div class="photo-frame">
-      <img id="photoImg" src="assets/foto-salon.svg" alt="Imagen ficticia del salón-comedor del Piso Azahar, con sofá beige, mesa de comedor de madera y balcón al fondo" />
+      <img id="photoImg" src="assets/foto-salon.jpg" alt="Imagen ficticia del salón-comedor del Piso Azahar, con sofá beige, mesa de comedor de madera y balcón al fondo" />
       <span class="photo-label">Imagen ficticia</span>
       <div class="photo-aviso">Vivienda ficticia · Recreación aproximada con IA</div>
     </div>
@@ -2626,7 +2627,7 @@ canvas.addEventListener("wheel",function(e){
 
 /* ---------- foto de origen, antes/después y panel ---------- */
 var lastFocus=null;
-var PHOTOS={salon:"assets/foto-salon.svg",balcon:"assets/foto-balcon.svg",cocina:"assets/foto-cocina.svg",recibidor:"assets/foto-recibidor.svg",pasillo:"assets/foto-pasillo.svg",dorm1:"assets/foto-dorm1.svg",dorm2:"assets/foto-dorm2.svg",bano:"assets/foto-bano.svg"};
+var PHOTOS={salon:"assets/foto-salon.jpg",balcon:"assets/foto-balcon.jpg",cocina:"assets/foto-cocina.jpg",recibidor:"assets/foto-recibidor.jpg",pasillo:"assets/foto-pasillo.jpg",dorm1:"assets/foto-dorm1.jpg",dorm2:"assets/foto-dorm2.jpg",bano:"assets/foto-bano.jpg"};
 function openPhoto(roomId){
  var r=byId[roomId||state.currentId||"salon"]||byId.salon;
  $("photoImg").src=PHOTOS[r.id];$("photoImg").alt="Imagen ficticia de origen: "+r.name+", con los mismos muebles que la recreación 3D";
