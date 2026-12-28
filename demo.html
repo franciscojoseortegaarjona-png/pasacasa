@@ -138,7 +138,7 @@
   html.embed .room-nav{display:flex}
   .photo-btn{position:absolute;top:12px;right:12px;z-index:8;display:inline-flex;align-items:center;gap:7px;background:rgba(255,252,244,.96);color:var(--navy);font-size:13.5px;padding:10px 15px;border-radius:999px;box-shadow:0 8px 20px rgba(22,36,58,.25)}
   .photo-btn .icon{width:17px;height:17px;color:var(--terra-d)}
-  .mq-hint{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);z-index:6;background:rgba(22,36,58,.94);color:#F6F1E8;font-size:13px;padding:8px 13px;border-radius:999px;max-width:calc(100% - 28px);text-align:center;pointer-events:none;transition:opacity .25s}
+  .mq-hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:6;background:rgba(22,36,58,.92);color:#F6F1E8;font-size:11.5px;line-height:1.25;padding:6px 10px;border-radius:999px;width:max-content;max-width:calc(100% - 116px);text-align:center;pointer-events:none;transition:opacity .25s}
   .room-tag{position:absolute;left:14px;bottom:62px;z-index:6;background:rgba(22,36,58,.94);color:#F6F1E8;border-radius:14px;padding:10px 15px;pointer-events:none;max-width:calc(100% - 28px);opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}
   .room-tag.on{opacity:1;transform:none}
   .room-tag strong{display:block;font-family:"Montserrat",sans-serif;font-weight:900;font-size:20px;line-height:1.15}
@@ -328,6 +328,16 @@
   .viewport .mq-hint{pointer-events:none;animation:pista-fuera .4s ease 5s forwards}
   @keyframes pista-fuera{to{opacity:0;visibility:hidden}}
   html.embed .viewport .photo-btn{top:62px;right:8px}
+  .stage{position:relative}
+  @media(max-width:640px){
+    body.tour-on .topbar{position:static;backdrop-filter:none}
+    body.tour-on .hero{display:none}
+    .tour-bar.on{position:absolute;left:10px;right:10px;bottom:52px;z-index:30;margin:0;padding:9px 10px;box-shadow:0 10px 28px rgba(22,36,58,.35)}
+    .tour-main{gap:6px}.tour-caption{flex-basis:100%;font-size:13.5px;line-height:1.3}
+    .tour-caption small{font-size:12px}.tour-main button{flex:1 1 64px;min-height:40px;padding:7px 4px;font-size:13px}
+    .tour-steps{display:none}
+    html.embed .tour-bar.on{bottom:48px}
+  }
 </style>
 <style>
   /* Modo incrustado en la landing: misma maqueta y mismo codigo, solo se
@@ -725,7 +735,7 @@ var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduc
 var ROOMS=[
  {id:"salon",name:"Salón-comedor",short:"Salón",caption:"El salón: zona de estar y mesa de comedor.",
   desc:"El salón: zona de estar y mesa de comedor.",chips:["Zona de estar","Mesa de comedor","Salida al balcón"],
-  rect:[2.2,3.9,3.6,3.1],floor:"wood",planColor:"#F0CD9E",cam:V(4.0,2.6,3.05),look:V(4.0,5.45,.85),stage:V(4.0,4.9,1.74),
+  rect:[2.2,3.9,3.6,3.1],floor:"wood",planColor:"#F0CD9E",cam:V(4.0,3.05,2.45),look:V(4.0,5.55,1.18),stage:V(4.0,4.9,1.74),
   icon:'<path d="M3 18v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6"/><path d="M3 18h18"/><path d="M5 10V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/>'},
  {id:"balcon",name:"Balcón",short:"Balcón",caption:"Desde el salón se sale al balcón.",
   desc:"Desde el salón se sale al balcón.",chips:["Desde el salón"],
@@ -733,7 +743,7 @@ var ROOMS=[
   icon:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>'},
  {id:"cocina",name:"Cocina",short:"Cocina",caption:"La cocina, con zona de lavadero.",
   desc:"La cocina, con zona de lavadero.",chips:["Zona de lavadero"],
-  rect:[5.8,3.9,4.2,3.1],floor:"tile",planColor:"#EFD3AC",cam:V(6.9,5.55,1.72),look:V(8.85,5.1,1.0),stage:V(6.9,5.55,1.72),
+  rect:[5.8,3.9,4.2,3.1],floor:"wood",planColor:"#EFD3AC",cam:V(6.45,5.95,1.88),look:V(8.9,4.85,1.12),stage:V(6.9,5.55,1.72),
   icon:'<path d="M4 10h16"/><path d="M5 10v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M9 15h6"/>'},
  {id:"recibidor",name:"Recibidor",short:"Recibidor",caption:"La entrada, con armario empotrado.",
   desc:"La entrada, con armario empotrado.",chips:["Armario empotrado"],
@@ -1429,10 +1439,17 @@ function buildScene(st){
   if(!showRoomContent("cocina"))return;
   /* encimera norte y este, baldosa azul de fondo */
   box(7.9,4.22,0,3.9,.58,.9,"#EFE7D8",0,{});
-  box(7.9,4.22,.9,3.95,.62,.07,"#8A5A36",0,{noShadow:true});
+  box(7.9,4.22,.9,3.95,.62,.07,"#D8C7A8",0,{noShadow:true});
   box(7.9,3.96,.97,3.9,.05,.55,"#EFE7D8",0,{noShadow:true});
+  for(var ti=0;ti<12;ti++)for(var tj=0;tj<2;tj++){
+   box(6.18+ti*.31,3.925,1.08+tj*.27,.17,.025,.17,(ti+tj)%2?"#3E6396":"#7FA3C8",Math.PI/4,{noShadow:true});
+  }
+  box(7.9,4.08,1.62,3.7,.3,.06,"#B98A58",0,{noShadow:true});
+  box(7.9,4.08,2.02,3.7,.3,.06,"#B98A58",0,{noShadow:true});
+  [6.45,7.15,8.55,9.25].forEach(function(sx){cyl(sx,4.08,1.65,.075,.2,"#EFE7D8",{seg:10,noShadow:true});});
+  [6.8,8.1,9.0].forEach(function(sx){sphere(sx,4.08,2.18,.13,"#3A7D5C",{seg:8,rings:3,noShadow:true});});
   box(9.68,5.55,0,.58,2.15,.9,"#EFE7D8",0,{});
-  box(9.68,5.55,.9,.62,2.2,.07,"#8A5A36",0,{noShadow:true});
+  box(9.68,5.55,.9,.62,2.2,.07,"#D8C7A8",0,{noShadow:true});
   for(var i=0;i<5;i++){
    box(6.35+i*.78,4.52,.18,.62,.03,.58,"#DCCDB2",0,{noShadow:true});
    sphere(6.35+i*.78,4.55,.62,.028,"#7A5230",{});
@@ -1456,7 +1473,7 @@ function buildScene(st){
   cyl(8.55,5.85,.72,.48,.06,"#C89B6A",{seg:16});
   cyl(8.55,5.85,0,.045,.72,"#8A5A36",{seg:7,noShadow:true});
   chair(7.95,5.85,Math.PI/2);chair(9.15,5.85,-Math.PI/2);
-  pendant(8.55,5.85,1.95,"#33424E");
+  pendant(8.55,5.85,1.92,"#C89B6A");
   art(9.92,6.35,1.55,.62,.78,"#DCEBF2",-Math.PI/2);
  })();
 
@@ -1595,7 +1612,7 @@ function cameraBasis(st){
  return{f:forward,r:right,u:up};
 }
 function cameraFov(aspect,mode){
- if(mode!=="model")return aspect<.72?90:aspect<1.05?86:80;
+ if(mode!=="model")return aspect<.72?84:aspect<1.05?82:78;
  return aspect<.72?96:aspect<1.05?84:78;
 }
 function projectPoint(p,st,w,h){
@@ -2422,7 +2439,7 @@ function beginTourTravel(i){
  tour.travel={pts:pathToRoom(fromId,r.id,state.cam,state.look),elapsed:0,stop:i};
 }
 function startTour(){
- tour.on=true;tour.paused=false;tour.finished=false;tour.elapsed=0;tour.stop=-1;tour.travel=null;
+ tour.on=true;tour.paused=false;tour.finished=false;tour.elapsed=0;tour.stop=-1;tour.travel=null;document.body.classList.add("tour-on");
  $("tourBar").classList.add("on");
  $("tourCta").hidden=true;$("tourAgain").hidden=true;
  $("tourPause").hidden=false;$("tourPrev").hidden=false;$("tourNext").hidden=false;
@@ -2431,7 +2448,7 @@ function startTour(){
  anim=null;
 }
 function finishTour(){
- tour.on=false;tour.finished=true;tour.travel=null;
+ tour.on=false;tour.finished=true;tour.travel=null;document.body.classList.remove("tour-on");
  $("tourStep").textContent="Piso Azahar · Vivienda ficticia en Sevilla";
  $("tourCaption").textContent="¿Lo vemos con una de tus viviendas?";
  $("tourPause").hidden=true;$("tourPrev").hidden=true;$("tourNext").hidden=true;
@@ -2446,7 +2463,7 @@ function finishTour(){
 }
 function stopTour(){
  if(!tour.on&&!tour.finished)return;
- tour.on=false;tour.finished=false;tour.paused=false;tour.travel=null;
+ tour.on=false;tour.finished=false;tour.paused=false;tour.travel=null;document.body.classList.remove("tour-on");
  $("tourBar").classList.remove("on");
 }
 function jumpTour(i){
@@ -2460,7 +2477,7 @@ function jumpTour(i){
  beginTourTravel(i);
 }
 function setPauseLabel(){
- $("tourPause").querySelector("span").textContent="Pausa";
+ $("tourPause").querySelector("span").textContent=tour.paused?"Seguir":"Pausa";$("tourPause").setAttribute("aria-label",tour.paused?"Seguir el recorrido":"Pausar el recorrido");
  $("tourPause").setAttribute("aria-pressed",tour.paused?"true":"false");
  $("tourPause").querySelector("svg").innerHTML=tour.paused
   ?'<path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.04 1.04 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14Z"/>'

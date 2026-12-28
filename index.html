@@ -44,7 +44,7 @@
     font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
     font-weight:800; font-size:17px; line-height:1.5;
     -webkit-font-smoothing:antialiased;
-    padding-bottom:calc(var(--aviso-h) + var(--cta-h) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    padding-bottom:calc(var(--aviso-h) + var(--cta-h) + 36px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   }
   h1,h2,h3{font-family:"Montserrat",sans-serif;font-weight:900;line-height:1.08;margin:0;letter-spacing:-.01em}
   p{margin:0}
@@ -63,9 +63,9 @@
   .logo .nombre{font-family:"Montserrat",sans-serif;font-weight:900;font-size:27px;line-height:1.05;display:block}
   .logo .nombre .punto{color:var(--terracota)}
   .logo .descriptor{display:block;font-size:12.5px;line-height:1.25;color:var(--azul-suave)}
-  .portada h1{font-size:min(7.6vw,54px);margin-top:10px;letter-spacing:-.02em}
+  .portada h1{font-size:min(7.2vw,54px);margin-top:10px;letter-spacing:-.02em;line-height:1.12}
   .portada h1 .linea{display:block;white-space:nowrap}
-  .portada h1 .hl{background:linear-gradient(transparent 62%,var(--resalte) 62%)}
+  .portada h1 .hl{background:var(--resalte);color:var(--azul);padding:0 .1em;border-radius:.14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
   .subtitulo{margin-top:7px;font-size:16px;line-height:1.35;color:var(--azul-suave)}
   .demo-marco{
     position:relative;margin-top:11px;height:min(62dvh,620px);min-height:400px;
@@ -76,9 +76,10 @@
     position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
   }
   .demo-marco iframe{
-    position:absolute;inset:0;width:100%;height:100%;border:0;display:block;
-    opacity:1;background:var(--crema-2);
+    position:absolute;inset:0;width:100%;height:100%;border:0;display:block;z-index:1;
+    opacity:0;background:transparent;transition:opacity .35s ease;
   }
+  .demo-marco iframe.cargada{opacity:1}
   
   .demo-marco:fullscreen{border:0;border-radius:0;box-shadow:none;height:100%}
   .demo-marco:fullscreen iframe{opacity:1}
@@ -110,7 +111,7 @@
   .aviso-banda{padding:6px 0 2px}
 
   /* ---------- Secciones ---------- */
-  section{padding:42px 0}
+  section{padding:42px 0;scroll-margin-bottom:150px}
   section h2{font-size:clamp(29px,7.5vw,44px);margin-bottom:16px}
   .tres{display:grid;gap:16px}
   @media(min-width:760px){.tres{grid-template-columns:repeat(3,1fr)}}
@@ -146,7 +147,7 @@
   .cierre .hueco-correo{margin-top:12px;font-size:14.5px;color:var(--azul-suave)}
   @media(min-width:760px){.cierre .btn{width:auto}}
 
-  footer{background:var(--azul);color:var(--crema);padding:40px 0 34px}
+  footer{background:var(--azul);color:var(--crema);padding:40px 0 130px}
   footer .nombre{font-family:"Montserrat",sans-serif;font-weight:900;font-size:26px}
   footer .nombre .punto{color:var(--terracota)}
   footer .descriptor{display:block;margin-top:4px;font-size:13.5px;color:#C9D4E6}
@@ -160,12 +161,13 @@
   .cta-fijo{
     position:fixed;left:0;right:0;z-index:49;
     bottom:calc(var(--aviso-h) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    padding:8px 16px;
+    padding:6px 14px;
     transform:translateY(calc(100% + var(--aviso-h)));
     transition:transform .3s ease;pointer-events:none;
   }
   .cta-fijo.visible{transform:none;pointer-events:auto}
-  .cta-fijo .btn{width:100%;max-width:640px;margin:0 auto;display:flex;padding:13px 20px;font-size:17px}
+  .cta-fijo .btn{width:100%;max-width:560px;margin:0 auto;display:flex;padding:11px 18px;font-size:16px}
+  .cta-fijo.oculta-final{transform:translateY(calc(100% + var(--aviso-h)));pointer-events:none}
   .aviso-fijo{
     position:fixed;left:0;right:0;bottom:0;z-index:50;
     background:var(--azul);color:var(--crema);text-align:center;
@@ -381,6 +383,10 @@
     }, {threshold: 0.08}).observe(portada);
   } else {
     cta.classList.add("visible");cta.inert=false;
+  }
+  var muestra=document.getElementById("muestra");
+  if(muestra&&"IntersectionObserver" in window){
+    new IntersectionObserver(function(e){cta.classList.toggle("oculta-final",e[0].isIntersecting);},{threshold:.12}).observe(muestra);
   }
 var bc=document.getElementById("btnCopiar");
   if(bc) bc.addEventListener("click",function(){
