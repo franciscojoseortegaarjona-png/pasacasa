@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
+<link rel="canonical" href="https://franciscojoseortegaarjona-png.github.io/pasacasa/demo.html" />
+<meta property="og:title" content="PasaCasa — Demo Piso Azahar" />
+<meta property="og:description" content="Recorrido 3D aproximado desde fotos. Vivienda ficticia." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://franciscojoseortegaarjona-png.github.io/pasacasa/demo.html" />
 <title>PasaCasa — Recorridos 3D aproximados desde fotos · Demo Piso Azahar</title>
 <meta name="description" content="PasaCasa. Recorridos 3D aproximados desde fotos. Demo del Piso Azahar, vivienda ficticia en Sevilla. Recreación 3D aproximada con fotos y plano. No es un escaneo." />
 <style>
@@ -109,7 +114,7 @@
 
   .viewport{position:relative;margin:0 14px;border-radius:18px;overflow:hidden;height:clamp(450px,68dvh,680px);background:#DCEBF2;isolation:isolate}
   @media(max-width:640px){.viewport{height:min(560px,72dvh);margin:0 10px}}
-  #sceneCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+  #sceneCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
   #overlayCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:5}
   #sceneCanvas:active{cursor:grabbing}
   .photo-btn{position:absolute;top:12px;right:12px;z-index:8;display:inline-flex;align-items:center;gap:7px;background:rgba(255,252,244,.96);color:var(--navy);font-size:13.5px;padding:10px 15px;border-radius:999px;box-shadow:0 8px 20px rgba(22,36,58,.25)}
@@ -172,7 +177,7 @@
   .step h3{font-size:21px;margin-bottom:8px}.step p{color:var(--muted);font-size:15.5px}
   .step-icon{position:absolute;top:22px;right:22px;color:var(--terra-d)}.step-icon .icon{width:26px;height:26px}
 
-  .ba{position:relative;margin-top:28px;border-radius:26px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);aspect-ratio:4/3.3;background:var(--card2);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .ba{position:relative;margin-top:28px;border-radius:26px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);aspect-ratio:4/3.3;background:var(--card2);touch-action:none;user-select:none;-webkit-user-select:none}
   @media(min-width:720px){.ba{aspect-ratio:16/8.6}}
   .ba-layer{position:absolute;inset:0}.ba-layer canvas,.ba-layer img{width:100%;height:100%;display:block;object-fit:cover}
   .ba-photo{clip-path:inset(0 calc(100% - var(--pos,50%)) 0 0);z-index:2}
@@ -321,7 +326,7 @@
   if(new URLSearchParams(location.search).get("embed")==="1"){
     document.documentElement.classList.add("embed");
     addEventListener("message",function(e){
-      if(e.data&&e.data.pasacasa==="tour"){var b=document.getElementById("startTour");if(b)b.click();}
+      if(e.origin===location.origin&&e.data&&e.data.pasacasa==="tour"){var b=document.getElementById("startTour");if(b)b.click();}
     });
   }
 </script>
@@ -1450,7 +1455,7 @@ function renderScene2D(cv,st,opts){
  opts=opts||{};
  var rect=cv.getBoundingClientRect();
  var w=Math.max(2,Math.round(rect.width)),h=Math.max(2,Math.round(rect.height));
- var dpr=Math.min(w<520?1.6:2,window.devicePixelRatio||1);
+ var dpr=Math.min(w<520?1.5:1.75,window.devicePixelRatio||1);
  var pw=Math.round(w*dpr),ph=Math.round(h*dpr);
  if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
  var c=cv.getContext("2d");
@@ -1631,7 +1636,7 @@ function renderScene2D(cv,st,opts){
    paredes tienen grosor, remate y sombra de contacto desde cualquier giro.
    Three.js se eligió frente a Babylon.js/PlayCanvas por peso (~339 kB
    vendorizado, sin CDN) y porque la escena ya viene como polígonos. */
-var threeViews={};
+var threeViews={};var colorCache={};function linColor(hex){var c=colorCache[hex];if(!c){var r=rgb(hex);c=[Math.pow(r[0]/255,1.55),Math.pow(r[1]/255,1.55),Math.pow(r[2]/255,1.55)];colorCache[hex]=c}return c}
 function threePoint(p){return[p.x-5,p.z,-(p.y-4.2)]}
 function getThreeView(cv){
  var key=cv.id||"ba";
@@ -1639,7 +1644,7 @@ function getThreeView(cv){
  var THREE=window.__pasacasaThree;if(!THREE)return null;
  var renderer;
  try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:"high-performance"})}catch(e){return null}
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  var scene=new THREE.Scene();
@@ -1648,9 +1653,9 @@ function getThreeView(cv){
  var amb=new THREE.AmbientLight(0xfff4e0,.18);scene.add(amb);
  var sun=new THREE.DirectionalLight(0xfff1d6,2.4);
  sun.position.set(-7,11,-6);sun.castShadow=true;
- sun.shadow.mapSize.set(innerWidth<640?1024:2048,innerWidth<640?1024:2048);
- sun.shadow.camera.left=-10;sun.shadow.camera.right=10;
- sun.shadow.camera.top=10;sun.shadow.camera.bottom=-10;
+ sun.shadow.mapSize.set(innerWidth<640?768:1536,innerWidth<640?768:1536);
+ sun.shadow.camera.left=-7.5;sun.shadow.camera.right=7.5;
+ sun.shadow.camera.top=7;sun.shadow.camera.bottom=-7;
  sun.shadow.camera.near=1;sun.shadow.camera.far=35;
  sun.shadow.bias=-.00015;sun.shadow.normalBias=.06;sun.shadow.radius=4;
  scene.add(sun);scene.add(sun.target);
@@ -1668,7 +1673,7 @@ function renderScene(cv,st,opts){
  var THREE=view.THREE;
  var rect=cv.getBoundingClientRect();
  var w=Math.max(2,Math.round(rect.width)),h=Math.max(2,Math.round(rect.height));
- var dpr=Math.min(w<520?1.6:2,window.devicePixelRatio||1);
+ var dpr=Math.min(w<520?1.5:1.75,window.devicePixelRatio||1);
  view.renderer.setPixelRatio(dpr);view.renderer.setSize(w,h,false);
  view.renderer.setClearColor(0x000000,0);
  if(cv.id==="sceneCanvas"){
@@ -1689,20 +1694,25 @@ function renderScene(cv,st,opts){
  view.sun.intensity=lerp(2.4,.55,night);
  view.sun.color.set(night>.5?0xbfd4ff:0xfff1d6);
  view.fill.intensity=lerp(.55,.22,night);
+ var q=function(v,step){return Math.round(v/step)};
+ var cacheKey=[st.mode,st.focusId,st.highlightId,q(st.cam.x,.03),q(st.cam.y,.03),q(st.cam.z,.03),q(st.look.x,.05),q(st.look.y,.05),q(st.night,.05),q(st.focusBlend||0,.05),q(st.highlightAmt||0,.05),q(st.backdrop||0,.05),q(st.planAmt||0,.05),q(st.wallRaise==null?1:st.wallRaise,.05)].join("|");
+ var sceneData=view.sceneData;
+ if(view.cacheKey!==cacheKey||!sceneData){
+ view.cacheKey=cacheKey;
  view.meshes.forEach(function(m){view.scene.remove(m);m.geometry.dispose();if(m.material.dispose)m.material.dispose()});
  view.meshes=[];
- var sceneData=buildScene(st);
+ sceneData=buildScene(st);view.sceneData=sceneData;
  var buckets={};
  sceneData.polys.forEach(function(poly){
    if(poly.strokeOnly)return;
    var alpha=poly.alpha==null?1:poly.alpha;
    var key=(poly.emissive?"e":"s")+"|"+(alpha>=.999?"1":alpha.toFixed(2))+"|"+(poly.flat?"f":"n");
    var b=buckets[key]||(buckets[key]={pos:[],col:[],alpha:alpha,emissive:!!poly.emissive,flat:!!poly.flat});
-   var c=rgb(poly.c);
+   var c=linColor(poly.c);
    for(var i=1;i<poly.p.length-1;i++){
      [poly.p[0],poly.p[i],poly.p[i+1]].forEach(function(q){
        var t=threePoint(q);b.pos.push(t[0],t[1],t[2]);
-       b.col.push(Math.pow(c[0]/255,1.55),Math.pow(c[1]/255,1.55),Math.pow(c[2]/255,1.55));
+       b.col.push(c[0],c[1],c[2]);
      });
    }
  });
@@ -1713,14 +1723,14 @@ function renderScene(cv,st,opts){
    geo.setAttribute("color",new THREE.Float32BufferAttribute(b.col,3));
    geo.computeVertexNormals();
    var mat=b.emissive?
-     new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:b.alpha<.999,opacity:b.alpha}):
+     new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:b.alpha<.999,opacity:b.alpha,depthWrite:b.alpha>=.999}):
      new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.92,metalness:0,
-       transparent:b.alpha<.999,opacity:b.alpha,
+       transparent:b.alpha<.999,opacity:b.alpha,depthWrite:b.alpha>=.999,
        polygonOffset:b.flat,polygonOffsetFactor:b.flat?1:0,polygonOffsetUnits:b.flat?1:0});
    var mesh=new THREE.Mesh(geo,mat);
    mesh.castShadow=!b.flat&&b.alpha>=.999;
-   mesh.receiveShadow=true;
-   mesh.renderOrder=b.alpha<.999?2:0;
+   mesh.receiveShadow=b.alpha>=.999;
+   mesh.renderOrder=b.alpha<.999?Math.round(2+(1-b.alpha)*8):0;
    view.scene.add(mesh);view.meshes.push(mesh);
  });
  /* contorno de estancia destacada */
@@ -1732,6 +1742,8 @@ function renderScene(cv,st,opts){
    var line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:new THREE.Color(poly.stroke),transparent:true,opacity:poly.alpha}));
    view.scene.add(line);view.meshes.push(line);
  });
+ view.renderer.shadowMap.needsUpdate=true;
+ }
  view.renderer.render(view.scene,view.camera);
  st.polygons=sceneData.polys.length;
  if(cv.id==="sceneCanvas")drawOverlay(cv,st,opts,sceneData);
@@ -1741,7 +1753,7 @@ function drawOverlay(cv,st,opts,sceneData){
  var ov=$("overlayCanvas");if(!ov)return;
  var rect=cv.getBoundingClientRect();
  var w=Math.max(2,Math.round(rect.width)),h=Math.max(2,Math.round(rect.height));
- var dpr=Math.min(2,window.devicePixelRatio||1);
+ var dpr=Math.min(w<520?1.5:1.75,window.devicePixelRatio||1);
  if(ov.width!==Math.round(w*dpr)||ov.height!==Math.round(h*dpr)){ov.width=Math.round(w*dpr);ov.height=Math.round(h*dpr)}
  var c=ov.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
  if(!window.__pasacasaThree){
@@ -2715,9 +2727,9 @@ window.__pasacasa={
 };
 
 /* ---------- bucle principal y arranque ---------- */
+window.addEventListener("pasacasa-three-ready",function(){dirty=true;render();renderBA()});
 function tick(ts){
  requestAnimationFrame(tick);
-window.addEventListener("pasacasa-three-ready",function(){dirty=true;render();renderBA()});
  var dt=lastTs?Math.min(100,ts-lastTs):16.7;
  lastTs=ts;
  frameTimes.push(ts);
