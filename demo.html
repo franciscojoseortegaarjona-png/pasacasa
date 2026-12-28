@@ -124,6 +124,17 @@
   .view-controls button:active{transform:scale(.96)}
   .view-controls button:disabled{opacity:.45;cursor:not-allowed}
   .view-controls[hidden]{display:none}
+  .room-nav{display:none;position:absolute;top:12px;left:12px;z-index:9;align-items:center;gap:5px;max-width:calc(100% - 24px);padding:5px;border:1px solid rgba(22,36,58,.16);border-radius:15px;background:rgba(255,252,244,.96);box-shadow:0 5px 16px rgba(22,36,58,.18)}
+  .room-nav button,.room-nav select{height:40px;border:0;border-radius:10px;background:transparent;color:var(--navy);font:700 13px "Montserrat",sans-serif}
+  .room-nav button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px}
+  .room-nav button:hover{background:rgba(22,36,58,.08)}
+  .room-nav button:disabled{opacity:.45;cursor:not-allowed}
+  .room-nav button .icon{width:18px;height:18px;flex:none}
+  .room-nav select{width:150px;min-width:0;padding:0 8px;border:1px solid rgba(22,36,58,.18);background:#fff;cursor:pointer}
+  .room-nav[hidden],.exit-embed-btn[hidden]{display:none}
+  .exit-embed-btn{display:none;position:absolute;top:62px;right:12px;z-index:9;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid rgba(22,36,58,.16);border-radius:999px;background:rgba(255,252,244,.96);color:var(--navy);font:700 13px "Montserrat",sans-serif;box-shadow:0 5px 16px rgba(22,36,58,.18)}
+  .exit-embed-btn:hover{background:#fff}
+  html.embed .room-nav,html.embed .exit-embed-btn{display:flex}
   .photo-btn{position:absolute;top:12px;right:12px;z-index:8;display:inline-flex;align-items:center;gap:7px;background:rgba(255,252,244,.96);color:var(--navy);font-size:13.5px;padding:10px 15px;border-radius:999px;box-shadow:0 8px 20px rgba(22,36,58,.25)}
   .photo-btn .icon{width:17px;height:17px;color:var(--terra-d)}
   .mq-hint{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);z-index:6;background:rgba(22,36,58,.94);color:#F6F1E8;font-size:13px;padding:8px 13px;border-radius:999px;max-width:calc(100% - 28px);text-align:center;pointer-events:none;transition:opacity .25s}
@@ -131,6 +142,14 @@
   .room-tag.on{opacity:1;transform:none}
   .room-tag strong{display:block;font-family:"Montserrat",sans-serif;font-weight:900;font-size:20px;line-height:1.15}
   .room-tag span{font-size:13px;opacity:.86}
+  @media(max-width:640px){
+    html.embed .room-nav{top:8px;left:8px;right:8px;max-width:none;gap:3px;padding:4px}
+    html.embed .room-nav button{width:36px;padding:0}
+    html.embed .room-nav .room-home{width:36px}
+    html.embed .room-nav .room-home span{display:none}
+    html.embed .room-nav select{flex:1;width:auto;padding:0 6px;font-size:12px}
+    html.embed .exit-embed-btn{top:58px;left:8px;right:auto}
+  }
   .capture-name{position:absolute;left:18px;top:18px;z-index:9;background:rgba(22,36,58,.94);color:#F6F1E8;border-radius:16px;padding:12px 17px;pointer-events:none;opacity:0;transform:translateY(-8px)}
   .capture-name strong{display:block;font-family:"Montserrat",sans-serif;font-weight:900;font-size:clamp(22px,5vw,38px);line-height:1.05}
   .capture-name span{font-size:14px;opacity:.86}
@@ -262,7 +281,8 @@
   body.capture{overflow:hidden;padding:0;background:var(--navy)}
   body.capture .topbar,body.capture .hero,body.capture .stage-toolbar,body.capture .tour-bar,
   body.capture .stage-lower,body.capture section.block,body.capture .cta-final,body.capture footer,
-  body.capture .photo-btn,body.capture .mq-hint,body.capture .room-tag{display:none !important}
+  body.capture .photo-btn,body.capture .mq-hint,body.capture .room-tag,body.capture .room-nav,
+  body.capture .exit-embed-btn{display:none !important}
   body.capture main.wrap{max-width:none;padding:0}
   body.capture .stage-section{padding:0}
   body.capture .stage{border:0;border-radius:0;box-shadow:none;background:transparent}
@@ -329,6 +349,8 @@
     html.embed .room-tag{left:8px;bottom:44px;padding:8px 12px}
     html.embed .room-tag strong{font-size:18px}
   }
+  @media(max-width:640px){html.embed .photo-btn{top:58px;right:8px}}
+  html.embed .room-nav[hidden]{display:none}
 </style>
 <script>
   if(new URLSearchParams(location.search).get("embed")==="1"){
@@ -440,6 +462,25 @@
           <button type="button" id="zoomOut" aria-label="Alejar">−</button>
           <button type="button" id="zoomIn" aria-label="Acercar">+</button>
         </div>
+        <div class="room-nav" id="roomNav" role="group" aria-label="Navegación por estancias">
+          <button class="room-home" type="button" id="roomHomeBtn" aria-label="Volver a la vista general" title="Volver a la vista general">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></svg>
+            <span>Vista general</span>
+          </button>
+          <button type="button" id="roomPrevBtn" aria-label="Habitación anterior" title="Habitación anterior">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg>
+          </button>
+          <select id="roomSelect" aria-label="Cambiar de habitación">
+            <option value="">Elegir habitación</option>
+          </select>
+          <button type="button" id="roomNextBtn" aria-label="Habitación siguiente" title="Habitación siguiente">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>
+          </button>
+        </div>
+        <button class="exit-embed-btn" type="button" id="exitEmbedBtn" aria-label="Desampliar y volver a la web">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3"/></svg>
+          Desampliar
+        </button>
         <div class="room-tag" id="roomTag"><strong id="roomTagName">Salón-comedor</strong><span>Vivienda ficticia</span></div>
       </div>
 
@@ -698,6 +739,14 @@ var byId={};ROOMS.forEach(function(r,i){
  r.cam=V(10-r.cam.x,r.cam.y,r.cam.z);r.look=V(10-r.look.x,r.look.y,r.look.z);
  r.stage=V(10-r.stage.x,r.stage.y,r.stage.z);
  byId[r.id]=r;
+ if(r.id==="balcon")return;
+ if(r.id==="pasillo"){
+  r.cam=V(11.2,r.cy,2.65);r.look=V(5,r.cy,.72);
+ }else{
+  var margin=Math.min(.6,Math.max(.35,Math.min(r.rect[2],r.rect[3])*.17));
+  r.cam=V(10-(r.rect[0]+r.rect[2]+margin),r.rect[1]+r.rect[3]+margin,2.65);
+  r.look=V(10-(r.rect[0]+r.rect[2]/2),r.cy,.72);
+ }
 });
 var TOUR=ROOMS.slice();
 
@@ -1522,7 +1571,7 @@ function cameraBasis(st){
  return{f:forward,r:right,u:up};
 }
 function cameraFov(aspect,mode){
- if(mode!=="model")return aspect<.72?96:aspect<1.05?86:82;
+ if(mode!=="model")return aspect<.72?84:aspect<1.05?78:74;
  return aspect<.72?96:aspect<1.05?84:78;
 }
 function projectPoint(p,st,w,h){
@@ -2152,13 +2201,14 @@ function animateReturn(fromRoomId,dur){
 }
 
 /* ---------- interfaz ---------- */
-var roomBar=$("roomBar"),planSvg=$("planSvg");
+var roomBar=$("roomBar"),planSvg=$("planSvg"),roomSelect=$("roomSelect");
 TOUR.forEach(function(r){
  var b=document.createElement("button");
  b.type="button";b.className="room-btn";b.setAttribute("data-room",r.id);b.setAttribute("aria-pressed","false");
  b.innerHTML='<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+r.icon+"</svg>"+r.name;
  b.addEventListener("click",function(){stopTour();goRoom(r.id,true)});
  roomBar.appendChild(b);
+ var option=document.createElement("option");option.value=r.id;option.textContent=r.name;roomSelect.appendChild(option);
 });
 var SVGNS="http://www.w3.org/2000/svg";
 function svgEl(tag,attrs,text){
@@ -2209,6 +2259,11 @@ function renderChips(list){
 }
 function syncUI(){
  var isModel=state.mode==="model";
+ roomSelect.value=state.currentId||"";
+ $("roomHomeBtn").disabled=isModel;
+ $("roomPrevBtn").disabled=isModel;
+ $("roomNextBtn").disabled=isModel;
+ $("roomNav").hidden=state.mode==="capture"||state.mode==="tour";
  var exploreLabel=isModel?"Explorar por mi cuenta":"Volver a la vista general";
  $("exploreBtn").textContent=exploreLabel;
  $("exploreBtn").setAttribute("aria-label",exploreLabel);
@@ -2302,6 +2357,21 @@ function setNight(target,animate){
 $("dayBtn").addEventListener("click",function(){setNight(0,true)});
 $("nightBtn").addEventListener("click",function(){setNight(1,true)});
 $("exploreBtn").addEventListener("click",function(){showModel(true)});
+$("roomHomeBtn").addEventListener("click",function(){stopTour();showModel(true)});
+function changeRoomBy(delta){
+ var index=state.currentId?byId[state.currentId].index:(delta>0?-1:0);
+ stopTour();goRoom(TOUR[(index+delta+TOUR.length)%TOUR.length].id,true);
+}
+$("roomPrevBtn").addEventListener("click",function(){changeRoomBy(-1)});
+$("roomNextBtn").addEventListener("click",function(){changeRoomBy(1)});
+roomSelect.addEventListener("change",function(){
+ stopTour();
+ if(roomSelect.value)goRoom(roomSelect.value,true);else showModel(true);
+});
+$("exitEmbedBtn").addEventListener("click",function(){
+ if(window.parent!==window)window.parent.postMessage({pasacasa:"desampliar"},location.origin);
+ else location.href=new URL("index.html#portada",location.href).href;
+});
 $("heroExplore").addEventListener("click",function(){
  showModel(true);
  $("recorrido").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
