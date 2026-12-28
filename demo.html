@@ -840,6 +840,15 @@ function overviewPose(zoomMul,heightMul){
  return{pos:V(c.x+Math.sin(state.orbit.az)*horiz,c.y+Math.cos(state.orbit.az)*horiz,z),look:V(5,4.25,.1)};
 }
 function setOverviewCamera(){var p=overviewPose();state.cam=p.pos;state.look=p.look}
+/* Escritorio: lienzo ancho no usa la cámara cenital pensada para móvil.
+   Salón más bajo y alejado; cocina dentro del hueco libre, en diagonal
+   hacia encimera, alicatado azul, mesa y jarrón. En móvil, pose intacta. */
+function roomPose(r){
+ var aspect=(canvas.clientWidth||390)/Math.max(1,canvas.clientHeight||560);
+ if(aspect>=1.05&&r.id==="salon")return{pos:V(6.3,6.9,2.7),look:V(6.0,5.45,.45)};
+ if(aspect>=1.05&&r.id==="cocina")return{pos:V(3.85,6.15,2.1),look:V(1.35,4.55,1.05)};
+ return{pos:r.cam,look:r.look};
+}
 
 /* ---------- color ---------- */
 var colorCache={};
@@ -1614,7 +1623,7 @@ function cameraBasis(st){
  return{f:forward,r:right,u:up};
 }
 function cameraFov(aspect,mode){
- if(mode!=="model")return aspect<.72?84:aspect<1.05?82:78;
+ if(mode!=="model")return aspect<.72?84:aspect<1.05?82:(state.currentId==="salon"||state.currentId==="cocina"?96:78);
  return aspect<.72?96:aspect<1.05?84:78;
 }
 function projectPoint(p,st,w,h){
@@ -2090,7 +2099,7 @@ function renderBA(){
  if(!baVisible){baPendiente=true;return}
  var st=Object.assign({},state,{
   mode:"room",currentId:"salon",focusId:"salon",focusBlend:1,backdrop:.25,
-  cam:byId.salon.cam,look:byId.salon.look,highlightId:null,highlightAmt:0,
+  cam:roomPose(byId.salon).pos,look:roomPose(byId.salon).look,highlightId:null,highlightAmt:0,
   wallRaise:1,planAmt:0
  });
  renderScene(ba,st,{labels:false});
@@ -2131,14 +2140,14 @@ function routeDoors(fromId,toId){
    libre de paso, se cruza cada hueco por su centro mirando a través de él y
    se entra al punto libre de la estancia destino antes de encuadrarla. */
 function pathToRoom(fromId,toId,startPos,startLook){
- var target=byId[toId],pts=[{pos:startPos,look:startLook}];
+ var target=byId[toId],targetPose=roomPose(target),pts=[{pos:startPos,look:startLook}];
  if(!fromId){
   pts.push({pos:V(target.cx,target.cy,5.6),look:V(target.cx,target.cy,.35)});
-  pts.push({pos:V(target.cam.x,target.cam.y,3.25),look:target.look});
+  pts.push({pos:V(targetPose.pos.x,targetPose.pos.y,3.25),look:targetPose.look});
  }else if(fromId!==toId){
   var doors=routeDoors(fromId,toId),prevRoom=fromId;
   pts.push({pos:byId[fromId].stage,
-   look:doors.length?V(doors[0].x,doors[0].y,1.0):target.look});
+   look:doors.length?V(doors[0].x,doors[0].y,1.0):targetPose.look});
   doors.forEach(function(d,di){
    var from=byId[prevRoom],to=byId[d.a===prevRoom?d.b:d.a];
    var dirx=d.axis==="x"?0:(to.cx>from.cx?1:-1);
@@ -2153,11 +2162,11 @@ function pathToRoom(fromId,toId,startPos,startLook){
    pts.push({pos:V(d.x+dirx*off,d.y+diry*off,1.74),look:afterLook});
    prevRoom=to.id;
   });
-  pts.push({pos:target.stage,look:target.look});
+  pts.push({pos:target.stage,look:targetPose.look});
  }else{
-  pts.push({pos:target.stage,look:target.look});
+  pts.push({pos:target.stage,look:targetPose.look});
  }
- pts.push({pos:target.cam,look:target.look});
+ pts.push(targetPose);
  return pts;
 }
 /* Curva de esquinas recortadas (Bézier cuadrática por los puntos medios):
@@ -2227,7 +2236,7 @@ function animateReturn(fromRoomId,dur){
  var r=fromRoomId?byId[fromRoomId]:null;
  if(r){
   state.focusId=r.id;
-  pts.push({pos:V(r.cam.x,r.cam.y,3.3),look:V(r.cx,r.cy,.35)});
+  var rp=roomPose(r);pts.push({pos:V(rp.pos.x,rp.pos.y,3.3),look:V(r.cx,r.cy,.35)});
   pts.push({pos:V(r.cx,r.cy,5.6),look:V(5,4.25,.1)});
  }
  pts.push({pos:target.pos,look:target.look});
@@ -2249,7 +2258,8 @@ TOUR.forEach(function(r){
  var b=document.createElement("button");
  b.type="button";b.className="room-btn";b.setAttribute("data-room",r.id);b.setAttribute("aria-pressed","false");
  b.innerHTML='<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+r.icon+"</svg>"+r.name;
- b.addEventListener("click",function(){var sy=window.scrollY;stopTour();goRoom(r.id,true);requestAnimationFrame(function(){window.scrollTo(0,sy)});setTimeout(function(){window.scrollTo(0,sy)},60)}); /* arreglo móvil: sin salto de página al entrar */
+ b.addEventListener("pointerdown",function(e){e.preventDefault()}); /* foco sin desplazar página ni cortar lienzo */
+ b.addEventListener("click",function(){var sy=window.scrollY;stopTour();goRoom(r.id,true);requestAnimationFrame(function(){window.scrollTo(0,sy)});setTimeout(function(){window.scrollTo(0,sy)},60)});
  roomBar.appendChild(b);
  var option=document.createElement("option");option.value=r.id;option.textContent=r.name;roomSelect.appendChild(option);
 });
@@ -2274,6 +2284,7 @@ ROOMS.forEach(function(r){
   g.appendChild(svgEl("text",{x:planOx+r.cx*planScale,y:planOy+r.cy*planScale+4,"text-anchor":"middle"},label));
  }
  function go(){var sy=window.scrollY;stopTour();goRoom(r.id,true);requestAnimationFrame(function(){window.scrollTo(0,sy)});setTimeout(function(){window.scrollTo(0,sy)},60)}
+ g.addEventListener("pointerdown",function(e){e.preventDefault()});
  g.addEventListener("click",go);
  g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}});
  planSvg.appendChild(g);
@@ -2333,8 +2344,13 @@ function syncUI(){
  }else tag.classList.remove("on");
  if(state.currentId){
   var r=byId[state.currentId];
-  var x=planOx+r.cx*planScale,y=planOy+r.cy*planScale;
-  var lx=clamp(x,48,252),ly=clamp(y>205?y-30:y+30,18,238); /* arreglo móvil: marcador no tapa Cocina */
+  var cx=planOx+r.cx*planScale,y=planOy+r.cy*planScale;
+  var labelWords=(r.id==="pasillo"?"Pasillo":r.name).split(" ");
+  var labelChars=Math.max.apply(null,labelWords.map(function(w){return w.length}));
+  var roomLeft=planOx+r.rectDisplay[0]*planScale,roomRight=roomLeft+r.rect[2]*planScale;
+  /* Marcador junto a la etiqueta, nunca sobre sus letras. */
+  var x=clamp(cx-labelChars*3.7-18,roomLeft+12,roomRight-12);
+  var lx=clamp(cx,48,252),ly=clamp(y>205?y-30:y+30,18,238);
   [here.ring,here.dot,here.pill,here.label].forEach(function(n){n.removeAttribute("hidden")});
   here.ring.setAttribute("cx",x);here.ring.setAttribute("cy",y);
   here.dot.setAttribute("cx",x);here.dot.setAttribute("cy",y);
@@ -2364,7 +2380,7 @@ function goRoom(id,animate,dur){
  var pts=pathToRoom(fromId,id,state.cam,state.look);
  if(animate===false){
   state.highlightAmt=0;
-  state.cam=r.cam;state.look=r.look;state.focusBlend=1;
+  var pose=roomPose(r);state.cam=pose.pos;state.look=pose.look;state.focusBlend=1;
   state.backdrop=(id==="salon"||id==="balcon")?1:.18;
   dirty=true;return;
  }
@@ -2502,11 +2518,11 @@ function updateTour(dt){
   if(k>=1)tour.travel=null;
   dirty=true;
  }else{
-  var r=TOUR[stop],push=clamp((local-TRAVEL_MS)/(STOP_MS-TRAVEL_MS),0,1);
-  var dir=vNorm(vSub(r.look,r.cam));
+  var r=TOUR[stop],pose=roomPose(r),push=clamp((local-TRAVEL_MS)/(STOP_MS-TRAVEL_MS),0,1);
+  var dir=vNorm(vSub(pose.look,pose.pos));
   /* Acercamiento corto: la cámara conserva su distancia a muros y muebles. */
-  state.cam=vAdd(r.cam,vScale(dir,push*.2));
-  state.look=vAdd(r.look,V(Math.sin(push*Math.PI)*.08,0,push*.03));
+  state.cam=vAdd(pose.pos,vScale(dir,push*.2));
+  state.look=vAdd(pose.look,V(Math.sin(push*Math.PI)*.08,0,push*.03));
   state.focusBlend=1;state.highlightAmt=0;
   dirty=true;
  }
@@ -2622,11 +2638,11 @@ canvas.addEventListener("pointermove",function(e){
   state.lookOffset.pitch=clamp(state.lookOffset.pitch-dy*.003,-.55,.55);
   var r=byId[state.currentId];
   if(r){
-   var dir=vNorm(vSub(r.look,r.cam));
+   var pose=roomPose(r),dir=vNorm(vSub(pose.look,pose.pos));
    var yaw=Math.atan2(dir.y,dir.x)+state.lookOffset.yaw;
    var pitch=Math.asin(clamp(dir.z,-1,1))+state.lookOffset.pitch;
-   state.cam=r.cam;
-   state.look=vAdd(r.cam,V(Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)));
+   state.cam=pose.pos;
+   state.look=vAdd(pose.pos,V(Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)));
   }
  }
  dirty=true;
@@ -2715,12 +2731,12 @@ function capturePose(name){
  }
  var poses={
   ovFar:ov(fit*1.14,fit*.72),ovNear:ov(fit*.94,fit*.56),ovFinal:ov(fit*1.04,fit*.64),
-  salon:{pos:byId.salon.cam,look:byId.salon.look},
+  salon:roomPose(byId.salon),
   salonPush:{pos:V(6.02,4.88,1.86),look:V(5.98,6.95,.95)},
   salonNight:{pos:V(6.02,5.1,1.8),look:V(5.96,7.05,.98)},
   balcon:{pos:byId.balcon.cam,look:byId.balcon.look},
   balconPush:{pos:V(5.8,7.52,1.78),look:V(5.8,9.1,.9)},
-  cocina:{pos:byId.cocina.cam,look:byId.cocina.look},
+  cocina:roomPose(byId.cocina),
   cocinaPush:{pos:V(3.02,5.68,1.84),look:V(.92,4.48,.95)}
  };
  return poses[name];
