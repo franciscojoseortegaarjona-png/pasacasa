@@ -408,7 +408,7 @@
       </div>
 
       <div class="viewport" id="viewport">
-        <canvas id="sceneCanvas" aria-label="Maqueta 3D del Piso Azahar. Toca una estancia para entrar. Arrastra para girar la vista."></canvas>
+        <canvas id="sceneCanvas" aria-label="Maqueta 3D del Piso Azahar. Toca una estancia para entrar. Arrastra para girar 360 grados."></canvas>
         <div class="capture-photo" id="capturePhoto" aria-hidden="true">
           <img src="assets/referencia-salon-ficticia.svg" alt="" />
           <span class="photo-label">Imagen ficticia</span>
@@ -420,7 +420,7 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2.5"/><circle cx="12" cy="13" r="3.4"/><path d="M8.5 6 10 3.5h4L15.5 6"/></svg>
           Ver foto de origen
         </button>
-        <div class="mq-hint" id="mqHint">Toca una estancia para entrar</div>
+        <div class="mq-hint" id="mqHint">Arrastra para girar 360° · Toca una estancia</div>
         <div class="room-tag" id="roomTag"><strong id="roomTagName">Salón-comedor</strong><span>Vivienda ficticia</span></div>
       </div>
 
@@ -715,7 +715,7 @@ var state={
  cam:V(-2,13,9),look:V(5,4.3,0),night:0,nightTarget:0,
  highlightId:null,highlightAmt:0,hoverId:null,
  wallRaise:1,planAmt:0,captureT:null,backdrop:0,
- orbit:{az:.66,el:.64,zoom:1},lookOffset:{yaw:0,pitch:0},
+ orbit:{az:.66,el:.64,zoom:.82},lookOffset:{yaw:0,pitch:0},
  polygons:0,fps:0,lastRenderMs:0
 };
 var anim=null,tour={on:false,paused:false,elapsed:0,stop:-1,finished:false,travel:null};
@@ -1433,7 +1433,7 @@ function projectPoint(p,st,w,h){
  var b=cameraBasis(st),d=vSub(p,st.cam);
  var z=vDot(d,b.f);if(z<=.06)return null;
  var aspect=w/h;
- var fov=(aspect<.72?88:aspect<1.05?72:60)*Math.PI/180;
+ var fov=(aspect<.72?102:aspect<1.05?86:72)*Math.PI/180;
  var focal=(h/2)/Math.tan(fov/2);
  return{x:w/2+vDot(d,b.r)*focal/z,y:h/2-vDot(d,b.u)*focal/z,z:z};
 }
@@ -1465,7 +1465,7 @@ function renderScene(cv,st,opts){
  var scene=buildScene(st);
  var basis=cameraBasis(st);
  var aspect=w/h;
- var fov=(aspect<.72?88:aspect<1.05?72:60)*Math.PI/180;
+ var fov=(aspect<.72?102:aspect<1.05?86:72)*Math.PI/180;
  var focal=(h/2)/Math.tan(fov/2);
  var light=vNorm(V(-.42,-.58,.82));
  var draw=[];
@@ -2121,7 +2121,7 @@ canvas.addEventListener("pointermove",function(e){
  if(Object.keys(pointers).length===2){
   var ps=Object.values(pointers),d=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y);
   if(pinchDist>0&&state.mode==="model"){
-   state.orbit.zoom=clamp(state.orbit.zoom*pinchDist/Math.max(1,d),.68,1.45);
+   state.orbit.zoom=clamp(state.orbit.zoom*pinchDist/Math.max(1,d),.42,1.7);
    setOverviewCamera();dirty=true;
   }
   pinchDist=d;if(drag)drag.moved=99;return;
@@ -2132,13 +2132,13 @@ canvas.addEventListener("pointermove",function(e){
  if(drag.moved<5)return;
  stopTour();anim=null;
  if(state.mode==="model"){
-  state.orbit.az=clamp(state.orbit.az-dx*.006,.12,1.2);
-  state.orbit.el=clamp(state.orbit.el+dy*.004,.34,1.05);
+  state.orbit.az=(state.orbit.az-dx*.007)%(Math.PI*2); /* giro 360° completo */
+  state.orbit.el=clamp(state.orbit.el+dy*.004,.16,1.28);
   setOverviewCamera();
  }else{
   /* Giro limitado: al arrastrar, la mirada no se pega a un muro lateral. */
-  state.lookOffset.yaw=clamp(state.lookOffset.yaw-dx*.0035,-.42,.42);
-  state.lookOffset.pitch=clamp(state.lookOffset.pitch-dy*.0025,-.26,.26);
+  state.lookOffset.yaw=(state.lookOffset.yaw-dx*.005)%(Math.PI*2); /* mirada 360° en la estancia */
+  state.lookOffset.pitch=clamp(state.lookOffset.pitch-dy*.003,-.55,.55);
   var r=byId[state.currentId];
   if(r){
    var dir=vNorm(vSub(r.look,r.cam));
@@ -2166,7 +2166,7 @@ canvas.addEventListener("pointercancel",endPointer);
 canvas.addEventListener("wheel",function(e){
  if(state.mode!=="model")return;
  e.preventDefault();stopTour();anim=null;
- state.orbit.zoom=clamp(state.orbit.zoom*(e.deltaY>0?1.08:.92),.68,1.45);
+ state.orbit.zoom=clamp(state.orbit.zoom*(e.deltaY>0?1.08:.92),.42,1.7);
  setOverviewCamera();dirty=true;
 },{passive:false});
 
