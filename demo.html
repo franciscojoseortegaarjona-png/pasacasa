@@ -110,6 +110,7 @@
   .viewport{position:relative;margin:0 14px;border-radius:18px;overflow:hidden;height:clamp(450px,68dvh,680px);background:#DCEBF2;isolation:isolate}
   @media(max-width:640px){.viewport{height:min(560px,72dvh);margin:0 10px}}
   #sceneCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+  #overlayCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:5}
   #sceneCanvas:active{cursor:grabbing}
   .photo-btn{position:absolute;top:12px;right:12px;z-index:8;display:inline-flex;align-items:center;gap:7px;background:rgba(255,252,244,.96);color:var(--navy);font-size:13.5px;padding:10px 15px;border-radius:999px;box-shadow:0 8px 20px rgba(22,36,58,.25)}
   .photo-btn .icon{width:17px;height:17px;color:var(--terra-d)}
@@ -409,6 +410,7 @@
 
       <div class="viewport" id="viewport">
         <canvas id="sceneCanvas" aria-label="Maqueta 3D del Piso Azahar. Toca una estancia para entrar. Arrastra para girar 360 grados."></canvas>
+        <canvas id="overlayCanvas" aria-hidden="true"></canvas>
         <div class="capture-photo" id="capturePhoto" aria-hidden="true">
           <img src="assets/referencia-salon-ficticia.svg" alt="" />
           <span class="photo-label">Imagen ficticia</span>
@@ -605,6 +607,11 @@
     </div>
   </div>
 </div>
+<script type="module">
+import * as THREE from "./assets/three.module.min.js";
+window.__pasacasaThree=THREE;
+window.dispatchEvent(new Event("pasacasa-three-ready"));
+</script>
 <script>
 (function(){
 "use strict";
@@ -709,7 +716,7 @@ var WALLS=[
 var RAILINGS=[[3.1,7,3.1,8.45],[5.3,7,5.3,8.45],[3.1,8.45,5.3,8.45]];
 
 /* ---------- estado ---------- */
-var canvas=$("sceneCanvas"),ctx=canvas.getContext("2d");
+var canvas=$("sceneCanvas");
 var state={
  mode:"model",currentId:null,focusId:null,focusBlend:0,
  cam:V(-2,13,9),look:V(5,4.3,0),night:0,nightTarget:0,
@@ -1104,12 +1111,14 @@ function buildScene(st){
   });
   function segment(a,b,z0,h){
    if(b-a<.015||h<.015)return;
-   var steps=Math.max(1,Math.ceil((b-a)/.45));
+   var steps=Math.max(1,Math.ceil((b-a)/.9));
    for(var i=0;i<steps;i++){
     var aa=lerp(a,b,i/steps),bb=lerp(a,b,(i+1)/steps),mid=(aa+bb)/2;
     var mx=x1+ux*mid,my=y1+uy*mid;
     var hh=h==null?wallHeight(wall,[mx,my]):h*raise;
-    box(mx,my,z0,bb-aa+.012,.17,hh,color,yaw,{noShadow:true,noRaise:true,topColor:"#D8C8AC"});
+    box(mx,my,z0,bb-aa+.002,.22,hh,color,yaw,{noShadow:true,noRaise:true,topColor:"#E7DCC4"});
+    if(z0<.01&&hh>.3){box(mx,my,0,bb-aa+.004,.26,.09,"#D9C6A4",yaw,{noShadow:true,noRaise:true,topColor:"#D9C6A4"});
+     poly([V(mx-(bb-aa)/2*Math.cos(yaw)+.16*Math.sin(yaw),my-(bb-aa)/2*Math.sin(yaw)-.16*Math.cos(yaw),.012),V(mx+(bb-aa)/2*Math.cos(yaw)+.16*Math.sin(yaw),my+(bb-aa)/2*Math.sin(yaw)-.16*Math.cos(yaw),.012),V(mx+(bb-aa)/2*Math.cos(yaw)-.16*Math.sin(yaw),my+(bb-aa)/2*Math.sin(yaw)+.16*Math.cos(yaw),.012),V(mx-(bb-aa)/2*Math.cos(yaw)-.16*Math.sin(yaw),my-(bb-aa)/2*Math.sin(yaw)+.16*Math.cos(yaw),.012)],"#3A2A1A",{alpha:.14,bias:.44,flat:true});}
    }
   }
   cuts.forEach(function(seg){segment(seg[0],seg[1],0,null)});
@@ -1437,7 +1446,7 @@ function projectPoint(p,st,w,h){
  var focal=(h/2)/Math.tan(fov/2);
  return{x:w/2+vDot(d,b.r)*focal/z,y:h/2-vDot(d,b.u)*focal/z,z:z};
 }
-function renderScene(cv,st,opts){
+function renderScene2D(cv,st,opts){
  opts=opts||{};
  var rect=cv.getBoundingClientRect();
  var w=Math.max(2,Math.round(rect.width)),h=Math.max(2,Math.round(rect.height));
@@ -1612,6 +1621,208 @@ function renderScene(cv,st,opts){
  c.fillStyle=vg;c.fillRect(0,0,w,h);
  st.polygons=draw.length;
  return scene;
+}
+
+/* ---------- motor 3D: Three.js (WebGL) ----------
+   Antes: pintor Canvas 2D con orden por profundidad media (painter's
+   algorithm): las paredes se cruzaban, quedaban huecas o tapaban muebles
+   según el ángulo. Ahora la misma escena (mismo plano, muebles y foto de
+   origen) se dibuja con depth buffer real, iluminación y sombras, así las
+   paredes tienen grosor, remate y sombra de contacto desde cualquier giro.
+   Three.js se eligió frente a Babylon.js/PlayCanvas por peso (~339 kB
+   vendorizado, sin CDN) y porque la escena ya viene como polígonos. */
+var threeViews={};
+function threePoint(p){return[p.x-5,p.z,-(p.y-4.2)]}
+function getThreeView(cv){
+ var key=cv.id||"ba";
+ if(threeViews[key])return threeViews[key];
+ var THREE=window.__pasacasaThree;if(!THREE)return null;
+ var renderer;
+ try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:"high-performance"})}catch(e){return null}
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+ var scene=new THREE.Scene();
+ var camera=new THREE.PerspectiveCamera(72,1,.05,90);
+ var hemi=new THREE.HemisphereLight(0xdff2ff,0xe8d9bd,.75);scene.add(hemi);
+ var amb=new THREE.AmbientLight(0xfff4e0,.18);scene.add(amb);
+ var sun=new THREE.DirectionalLight(0xfff1d6,2.4);
+ sun.position.set(-7,11,-6);sun.castShadow=true;
+ sun.shadow.mapSize.set(innerWidth<640?1024:2048,innerWidth<640?1024:2048);
+ sun.shadow.camera.left=-10;sun.shadow.camera.right=10;
+ sun.shadow.camera.top=10;sun.shadow.camera.bottom=-10;
+ sun.shadow.camera.near=1;sun.shadow.camera.far=35;
+ sun.shadow.bias=-.00015;sun.shadow.normalBias=.06;sun.shadow.radius=4;
+ scene.add(sun);scene.add(sun.target);
+ var fill=new THREE.DirectionalLight(0xbfe3f2,.55);fill.position.set(8,6,9);scene.add(fill);
+ var view={THREE:THREE,renderer:renderer,scene:scene,camera:camera,hemi:hemi,amb:amb,sun:sun,fill:fill,meshes:[]};
+ threeViews[key]=view;return view;
+}
+function renderScene(cv,st,opts){
+ opts=opts||{};
+ var view=getThreeView(cv);
+ if(!view){ /* aún cargando Three.js o sin WebGL: no tocar el lienzo */
+   if(cv.id==="sceneCanvas")drawOverlay(cv,st,opts,null);
+   return buildScene(st);
+ }
+ var THREE=view.THREE;
+ var rect=cv.getBoundingClientRect();
+ var w=Math.max(2,Math.round(rect.width)),h=Math.max(2,Math.round(rect.height));
+ var dpr=Math.min(w<520?1.6:2,window.devicePixelRatio||1);
+ view.renderer.setPixelRatio(dpr);view.renderer.setSize(w,h,false);
+ view.renderer.setClearColor(0x000000,0);
+ if(cv.id==="sceneCanvas"){
+   var vp=$("viewport");
+   if(vp)vp.style.background=st.night>.5?
+     "linear-gradient(180deg,#101E33 0%,#1B2E47 58%,#24365A 100%)":
+     "linear-gradient(180deg,#BFE3F2 0%,#EAF4F7 58%,#F6F1E8 100%)";
+ }
+ var aspect=w/h;
+ view.camera.fov=aspect<.72?102:aspect<1.05?86:72;
+ view.camera.aspect=aspect;view.camera.updateProjectionMatrix();
+ var cp=threePoint(st.cam),lp=threePoint(st.look);
+ view.camera.position.set(cp[0],cp[1],cp[2]);
+ view.camera.up.set(0,1,0);view.camera.lookAt(lp[0],lp[1],lp[2]);
+ var night=st.night;
+ view.hemi.intensity=lerp(.92,.34,night);
+ view.amb.intensity=lerp(.18,.1,night);
+ view.sun.intensity=lerp(2.4,.55,night);
+ view.sun.color.set(night>.5?0xbfd4ff:0xfff1d6);
+ view.fill.intensity=lerp(.55,.22,night);
+ view.meshes.forEach(function(m){view.scene.remove(m);m.geometry.dispose();if(m.material.dispose)m.material.dispose()});
+ view.meshes=[];
+ var sceneData=buildScene(st);
+ var buckets={};
+ sceneData.polys.forEach(function(poly){
+   if(poly.strokeOnly)return;
+   var alpha=poly.alpha==null?1:poly.alpha;
+   var key=(poly.emissive?"e":"s")+"|"+(alpha>=.999?"1":alpha.toFixed(2))+"|"+(poly.flat?"f":"n");
+   var b=buckets[key]||(buckets[key]={pos:[],col:[],alpha:alpha,emissive:!!poly.emissive,flat:!!poly.flat});
+   var c=rgb(poly.c);
+   for(var i=1;i<poly.p.length-1;i++){
+     [poly.p[0],poly.p[i],poly.p[i+1]].forEach(function(q){
+       var t=threePoint(q);b.pos.push(t[0],t[1],t[2]);
+       b.col.push(Math.pow(c[0]/255,1.55),Math.pow(c[1]/255,1.55),Math.pow(c[2]/255,1.55));
+     });
+   }
+ });
+ Object.keys(buckets).forEach(function(key){
+   var b=buckets[key];if(!b.pos.length)return;
+   var geo=new THREE.BufferGeometry();
+   geo.setAttribute("position",new THREE.Float32BufferAttribute(b.pos,3));
+   geo.setAttribute("color",new THREE.Float32BufferAttribute(b.col,3));
+   geo.computeVertexNormals();
+   var mat=b.emissive?
+     new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:b.alpha<.999,opacity:b.alpha}):
+     new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.92,metalness:0,
+       transparent:b.alpha<.999,opacity:b.alpha,
+       polygonOffset:b.flat,polygonOffsetFactor:b.flat?1:0,polygonOffsetUnits:b.flat?1:0});
+   var mesh=new THREE.Mesh(geo,mat);
+   mesh.castShadow=!b.flat&&b.alpha>=.999;
+   mesh.receiveShadow=true;
+   mesh.renderOrder=b.alpha<.999?2:0;
+   view.scene.add(mesh);view.meshes.push(mesh);
+ });
+ /* contorno de estancia destacada */
+ sceneData.polys.forEach(function(poly){
+   if(!poly.strokeOnly)return;
+   var pts=poly.p.map(function(q){var t=threePoint(q);return new THREE.Vector3(t[0],t[1]+.01,t[2])});
+   pts.push(pts[0].clone());
+   var geo=new THREE.BufferGeometry().setFromPoints(pts);
+   var line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:new THREE.Color(poly.stroke),transparent:true,opacity:poly.alpha}));
+   view.scene.add(line);view.meshes.push(line);
+ });
+ view.renderer.render(view.scene,view.camera);
+ st.polygons=sceneData.polys.length;
+ if(cv.id==="sceneCanvas")drawOverlay(cv,st,opts,sceneData);
+ return sceneData;
+}
+function drawOverlay(cv,st,opts,sceneData){
+ var ov=$("overlayCanvas");if(!ov)return;
+ var rect=cv.getBoundingClientRect();
+ var w=Math.max(2,Math.round(rect.width)),h=Math.max(2,Math.round(rect.height));
+ var dpr=Math.min(2,window.devicePixelRatio||1);
+ if(ov.width!==Math.round(w*dpr)||ov.height!==Math.round(h*dpr)){ov.width=Math.round(w*dpr);ov.height=Math.round(h*dpr)}
+ var c=ov.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+ if(!window.__pasacasaThree){
+   c.fillStyle="rgba(22,36,58,.92)";c.font='800 15px "Open Sans",sans-serif';
+   c.textAlign="center";c.fillText("Cargando maqueta 3D…",w/2,h/2);return;
+ }
+ if(st.night>.05){
+   c.fillStyle="rgba(255,243,214,"+(.85*st.night)+")";
+   [[.08,.1],[.2,.06],[.34,.13],[.48,.07],[.63,.11],[.78,.06],[.9,.14],[.15,.2],[.7,.19],[.88,.24]].forEach(function(s){
+     c.beginPath();c.arc(s[0]*w,s[1]*h,1.7,0,Math.PI*2);c.fill()});
+   c.fillStyle="rgba(244,236,210,"+(.95*st.night)+")";
+   c.beginPath();c.arc(w*.86,h*.13,Math.min(30,w*.045),0,Math.PI*2);c.fill();
+ }else{
+   var sg=c.createRadialGradient(w*.86,h*.13,4,w*.86,h*.13,Math.min(120,w*.2));
+   sg.addColorStop(0,"rgba(255,201,77,.9)");sg.addColorStop(.28,"rgba(255,217,138,.45)");sg.addColorStop(1,"rgba(255,217,138,0)");
+   c.fillStyle=sg;c.fillRect(0,0,w,h);
+ }
+ if(sceneData&&sceneData.glows){
+   var aspect=w/h,fov=(aspect<.72?102:aspect<1.05?86:72)*Math.PI/180,focal=(h/2)/Math.tan(fov/2);
+   sceneData.glows.forEach(function(g){
+     var p=projectPoint(V(10-g.p.x,g.p.y,g.p.z),st,w,h);if(!p)return;
+     var r=g.r*focal/p.z;
+     var rg=c.createRadialGradient(p.x,p.y,2,p.x,p.y,r);
+     rg.addColorStop(0,"rgba(255,217,138,"+(.5*g.a)+")");
+     rg.addColorStop(.45,"rgba(255,190,92,"+(.2*g.a)+")");
+     rg.addColorStop(1,"rgba(255,190,92,0)");
+     c.fillStyle=rg;c.beginPath();c.arc(p.x,p.y,r,0,Math.PI*2);c.fill();
+   });
+ }
+ if(sceneData&&opts.labels!==false&&st.focusBlend<.72&&!(w<520&&document.documentElement.classList.contains("embed"))){
+   var alpha=1-st.focusBlend/.72;
+   c.font='800 '+clamp(w*.022,11,14.5)+'px "Open Sans",sans-serif';
+   c.textAlign="center";c.textBaseline="middle";
+   var items=[];
+   sceneData.labels.forEach(function(l){
+     var p=projectPoint(l.p,st,w,h);if(!p)return;
+     items.push({id:l.id,text:l.text,ax:p.x,ay:p.y,x:p.x,y:p.y,tw:c.measureText(l.text).width+18,th:27});
+   });
+   var obstacles=st.mode==="capture"?
+     [{x1:0,y1:0,x2:Math.min(300,w*.5),y2:92},{x1:0,y1:h*.76,x2:w*.78,y2:h*.88},{x1:w*.22,y1:h-150,x2:w*.78,y2:h}]:
+     [{x1:w-198,y1:0,x2:w,y2:58},{x1:w/2-138,y1:h-106,x2:w/2+138,y2:h-54},{x1:0,y1:h-58,x2:Math.min(340,w*.8),y2:h}];
+   for(var iter=0;iter<110;iter++){
+     var spring=iter<80?.022:0;
+     items.forEach(function(it){it.x+=(it.ax-it.x)*spring;it.y+=(it.ay-it.y)*spring});
+     for(var i=0;i<items.length;i++)for(var j=i+1;j<items.length;j++){
+       var a=items[i],b=items[j],dx=b.x-a.x,dy=b.y-a.y;
+       var ox=(a.tw+b.tw)/2+6-Math.abs(dx),oy=(a.th+b.th)/2+5-Math.abs(dy);
+       if(ox<=0||oy<=0)continue;
+       if(ox<oy){var px=(ox/2+.4)*(dx>=0?1:-1);a.x-=px;b.x+=px}
+       else{var py=(oy/2+.4)*(dy>=0?1:-1);a.y-=py;b.y+=py}
+     }
+     items.forEach(function(it){
+       obstacles.forEach(function(ob){
+         var ox2=Math.min(it.x+it.tw/2,ob.x2)-Math.max(it.x-it.tw/2,ob.x1);
+         var oy2=Math.min(it.y+it.th/2,ob.y2)-Math.max(it.y-it.th/2,ob.y1);
+         if(ox2<=0||oy2<=0)return;
+         if(ox2<oy2)it.x+=(it.x<(ob.x1+ob.x2)/2?-ox2-.5:ox2+.5);
+         else it.y+=(it.y<(ob.y1+ob.y2)/2?-oy2-.5:oy2+.5);
+       });
+       it.x=clamp(it.x,it.tw/2+6,Math.max(it.tw/2+6,w-it.tw/2-6));
+       it.y=clamp(it.y,it.th/2+8,Math.max(it.th/2+8,h-it.th/2-10));
+     });
+   }
+   lastLabels=items.map(function(it){return{id:it.id,text:it.text,x:it.x-it.tw/2,y:it.y-it.th/2,w:it.tw,h:it.th,anchorX:it.ax,anchorY:it.ay,lienzo:[w,h]}});
+   items.forEach(function(it){
+     if(Math.hypot(it.x-it.ax,it.y-it.ay)>20){
+       c.globalAlpha=.55*alpha;c.strokeStyle="#16243A";c.lineWidth=1.4;
+       c.beginPath();c.moveTo(it.ax,it.ay);c.lineTo(it.x,it.y);c.stroke();
+       c.fillStyle="#16243A";c.beginPath();c.arc(it.ax,it.ay,3.2,0,Math.PI*2);c.fill();
+       c.strokeStyle="rgba(255,252,244,.95)";c.stroke();
+     }
+     c.globalAlpha=.96*alpha;c.fillStyle="rgba(255,252,244,.97)";
+     c.strokeStyle="rgba(22,36,58,.18)";c.lineWidth=1;c.beginPath();
+     if(c.roundRect)c.roundRect(it.x-it.tw/2,it.y-it.th/2,it.tw,it.th,14);else c.rect(it.x-it.tw/2,it.y-it.th/2,it.tw,it.th);
+     c.fill();c.stroke();c.fillStyle="#16243A";c.fillText(it.text,it.x,it.y+1);c.globalAlpha=1;
+   });
+ }
+ if(st.planAmt>.01)drawPlan(c,w,h,st.planAmt);
+ var vg=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.42,w/2,h/2,Math.max(w,h)*.78);
+ vg.addColorStop(0,"rgba(22,36,58,0)");vg.addColorStop(1,"rgba(22,36,58,"+lerp(.08,.2,st.night)+")");
+ c.fillStyle=vg;c.fillRect(0,0,w,h);
 }
 function drawPlan(c,w,h,amt){
  c.save();c.globalAlpha=amt;
@@ -2506,6 +2717,7 @@ window.__pasacasa={
 /* ---------- bucle principal y arranque ---------- */
 function tick(ts){
  requestAnimationFrame(tick);
+window.addEventListener("pasacasa-three-ready",function(){dirty=true;render();renderBA()});
  var dt=lastTs?Math.min(100,ts-lastTs):16.7;
  lastTs=ts;
  frameTimes.push(ts);
