@@ -316,6 +316,11 @@
   html.embed .tour-main button{font-size:12px;padding:6px 2px;gap:2px;min-width:0}
   html.embed .tour-main button .icon{display:none}
   html.embed .tour-steps{display:none}
+.photo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.photo-grid button{padding:0;border:0;border-radius:16px;overflow:hidden;background:#fff;cursor:pointer;text-align:left;box-shadow:0 4px 18px rgba(20,30,50,.12)}
+.photo-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.photo-grid span{display:block;padding:10px 12px;font-weight:700;color:#16324f}
+@media(min-width:760px){.photo-grid{grid-template-columns:repeat(4,1fr)}}
 </style>
 <style>
   /* Modo incrustado en la landing: misma maqueta y mismo codigo, solo se
@@ -513,6 +518,12 @@
     </div>
   </div>
 
+  <section class="block" id="fotos-origen">
+    <h2>Fotos de origen de cada estancia</h2>
+    <p class="lead">Las 8 fotos ficticias de muestra, una por estancia, con los mismos muebles que verás en la recreación 3D. Toca una foto para verla grande.</p>
+    <div class="photo-grid" id="photoGrid"></div>
+  </section>
+
   <section class="block" id="antes-despues">
     <h2>De tu foto a una vivienda que se puede recorrer</h2>
     <p class="lead">Desliza para comparar la foto de origen con la recreación. En esta demo la imagen es ficticia. En tu vivienda, la foto de origen sería la tuya.</p>
@@ -658,7 +669,7 @@
 <div class="photo-overlay" id="photoOverlay" role="dialog" aria-modal="true" aria-labelledby="photoTitle" hidden>
   <div class="photo-card">
     <div class="photo-frame">
-      <img src="assets/referencia-salon-ficticia.svg" alt="Imagen ficticia del salón-comedor del Piso Azahar, con sofá beige, mesa de comedor de madera y balcón al fondo" />
+      <img id="photoImg" src="assets/foto-salon.svg" alt="Imagen ficticia del salón-comedor del Piso Azahar, con sofá beige, mesa de comedor de madera y balcón al fondo" />
       <span class="photo-label">Imagen ficticia</span>
       <div class="photo-aviso">Vivienda ficticia · Recreación aproximada con IA</div>
     </div>
@@ -2615,16 +2626,21 @@ canvas.addEventListener("wheel",function(e){
 
 /* ---------- foto de origen, antes/después y panel ---------- */
 var lastFocus=null;
-function openPhoto(){
+var PHOTOS={salon:"assets/foto-salon.svg",balcon:"assets/foto-balcon.svg",cocina:"assets/foto-cocina.svg",recibidor:"assets/foto-recibidor.svg",pasillo:"assets/foto-pasillo.svg",dorm1:"assets/foto-dorm1.svg",dorm2:"assets/foto-dorm2.svg",bano:"assets/foto-bano.svg"};
+function openPhoto(roomId){
+ var r=byId[roomId||state.currentId||"salon"]||byId.salon;
+ $("photoImg").src=PHOTOS[r.id];$("photoImg").alt="Imagen ficticia de origen: "+r.name+", con los mismos muebles que la recreación 3D";
+ $("photoTitle").textContent="Foto de origen · "+r.name;
  lastFocus=document.activeElement;
  $("photoOverlay").hidden=false;$("photoOverlay").classList.add("on");
  $("photoClose").focus();
 }
+(function(){var g=$("photoGrid");if(!g)return;ROOMS.forEach(function(r){var b=document.createElement("button");b.type="button";b.innerHTML='<img loading="lazy" src="'+PHOTOS[r.id]+'" alt="Foto ficticia de origen: '+r.name+'"><span>'+r.name+'</span>';b.addEventListener("click",function(){openPhoto(r.id)});g.appendChild(b)})})();
 function closePhoto(){
  $("photoOverlay").classList.remove("on");$("photoOverlay").hidden=true;
  if(lastFocus)lastFocus.focus();
 }
-$("photoOriginBtn").addEventListener("click",openPhoto);
+$("photoOriginBtn").addEventListener("click",function(){openPhoto()});
 $("baShowPhoto").addEventListener("click",function(){animateBA(100)});
 $("baShowRecreation").addEventListener("click",function(){animateBA(0)});
 $("photoClose").addEventListener("click",closePhoto);
