@@ -281,6 +281,14 @@
       <h2>Preguntas</h2>
       <div class="preguntas">
         <article class="pregunta">
+          <h3>¿Cuánto cuesta?</h3>
+          <p>La muestra de una estancia es gratis. Todavía no aceptamos encargos de pago.</p>
+        </article>
+        <article class="pregunta">
+          <h3>¿Qué fotos envío?</h3>
+          <p>De 3 a 6 por estancia, desde las esquinas, en horizontal y con buena luz. Sin personas ni datos personales a la vista.</p>
+        </article>
+        <article class="pregunta">
           <h3>¿Necesito plano?</h3>
           <p>Sí, o un croquis con las medidas que tengas.</p>
         </article>
@@ -311,8 +319,10 @@
       <p class="texto">La muestra es gratis, con marca de agua y disponible 7 días.</p>
       <p class="sin-pago">Todavía no aceptamos encargos de pago.</p>
       <p class="texto">Envíanos fotos de una estancia, un plano o croquis, tu agencia, tu nombre y el enlace del anuncio.</p>
-      <button class="btn btn-terracota" type="button" id="btnCopiar">Copiar texto de la solicitud</button>
-      <p class="hueco-correo" id="copiado" role="status" aria-live="polite">Responde a quien te ha pasado este enlace y pega el texto.</p>
+      <a class="btn btn-terracota" href="mailto:franciscojoseortegaarjona@gmail.com?subject=Muestra%20gratis%20PasaCasa&amp;body=Hola%2C%20quiero%20la%20muestra%20gratis%20de%20una%20estancia.%0AAgencia%3A%20%0ANombre%3A%20%0AEnlace%20del%20anuncio%3A%20%0AAdjunto%20fotos%20y%20plano/croquis%20de%20la%20estancia.%20Autorizo%20usarlos%20solo%20para%20preparar%20la%20muestra.">Pedir muestra por correo</a>
+      <button class="btn btn-claro" type="button" id="btnCopiar">Copiar texto</button>
+      <p class="hueco-correo" id="copiado" role="status" aria-live="polite">O escribe a <a href="mailto:franciscojoseortegaarjona@gmail.com" style="color:inherit;overflow-wrap:anywhere">franciscojoseortegaarjona@gmail.com</a></p>
+      <p style="font-size:13.5px">Usamos tu correo y fotos solo para preparar la muestra y borramos los originales a los 90 días. Puedes pedirnos que los borremos antes.</p>
     </div>
   </section>
 </main>
@@ -392,8 +402,8 @@
 var bc=document.getElementById("btnCopiar");
   if(bc) bc.addEventListener("click",function(){
     var t="Hola, quiero la muestra gratis de una estancia.\nAgencia: \nNombre: \nEnlace del anuncio: \nAdjunto fotos y plano/croquis de la estancia. Autorizo usarlos solo para preparar la muestra.";
-    function ko(){document.getElementById("copiado").textContent="No se ha podido copiar. Responde a quien te ha pasado este enlace con: agencia, nombre, enlace del anuncio, fotos y plano.";}
-    function ok(){document.getElementById("copiado").textContent="Texto copiado. Responde a quien te ha pasado este enlace y pégalo.";}
+    function ko(){document.getElementById("copiado").textContent="No se ha podido copiar. Escribe a franciscojoseortegaarjona@gmail.com con: agencia, nombre, enlace del anuncio, fotos y plano.";}
+    function ok(){document.getElementById("copiado").textContent="Texto copiado. Pégalo en un correo a franciscojoseortegaarjona@gmail.com.";}
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok).catch(ko);}else{ko();}
   });
 })();
