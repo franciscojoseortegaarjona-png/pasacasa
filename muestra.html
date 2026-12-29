@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>PasaCasa · Muestra gratis de una estancia</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #101828; }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  iframe { display: block; border: 0; width: 100vw; flex: 1 1 auto; min-height: 0; }
+  /* El aviso de muestra va en barra propia bajo el 3D, sin tapar controles. */
+  .pasacasa-aviso { position: static !important; transform: none !important;
+    border-radius: 0 !important; max-width: none !important; flex: none; }
+</style>
+</head>
+<body>
+<iframe id="demo" title="Recorrido 3D aproximado de muestra" src="demo.html?embed=1"></iframe>
+<script>
+  // Enlace de muestra: muestra.html?caduca=2027-01-05T23:59:59+01:00&agencia=Nombre&estancia=Salón
+  // La caducidad va fijada en el enlace al generarlo (7 días desde el envío).
+  // Sin fecha válida no se muestra nada: así un enlace mal generado no queda abierto.
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var caduca = q.get("caduca") || "";
+    var fecha = caduca ? new Date(caduca) : null;
+    window.PASACASA_MUESTRA = {
+      caduca: (fecha && !isNaN(fecha)) ? caduca : "1970-01-01T00:00:00Z",
+      agencia: (q.get("agencia") || "").slice(0, 80),
+      estancia: (q.get("estancia") || "").slice(0, 80)
+    };
+  })();
+</script>
+<script src="muestra-marca-caducidad.js"></script>
+</body>
+</html>

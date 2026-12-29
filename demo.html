@@ -382,6 +382,22 @@
   }
   @media(max-width:640px){html.embed .photo-btn{top:58px;right:8px}}
   html.embed .room-nav[hidden]{display:none}
+  /* Móvil incrustado (arreglo 29 dic): sin solapes sobre el 3D.
+     Fila superior: navegación. Segunda fila: volver / foto de origen.
+     Abajo: tarjeta de estancia compacta a la izquierda y +/- a la derecha,
+     en la misma fila y sin tocarse. */
+  @media(max-width:640px){
+    html.embed .photo-btn{top:60px;right:8px;padding:7px 10px;font-size:11.5px;gap:5px;min-height:36px}
+    html.embed .photo-btn .icon{display:none}
+    html.embed .exit-embed-btn{top:60px;left:8px;padding:0 9px;font-size:11.5px;min-height:36px;gap:5px}
+    html.embed .exit-embed-btn .icon{display:none}
+    html.embed .room-tag{left:8px;bottom:8px;max-width:calc(100% - 104px);padding:7px 10px;border-radius:11px}
+    html.embed .room-tag strong{font-size:14.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    html.embed .room-tag span{display:none}
+    html.embed .view-controls{right:8px;bottom:8px;gap:6px}
+    html.embed .view-controls button{width:38px;height:38px;min-height:38px;font-size:21px}
+    html.embed .short-notice{font-size:11.5px;padding:7px 10px}
+  }
 </style>
 <script>
   if(new URLSearchParams(location.search).get("embed")==="1"){
