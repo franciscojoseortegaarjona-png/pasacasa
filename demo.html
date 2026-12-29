@@ -1832,6 +1832,20 @@ function renderScene2D(cv,st,opts){
     clampItem(it);
    });
   }
+  /* pasada final: cada etiqueta va al hueco libre más cercano (sin tapar botones ni otras) */
+  var fijas=document.documentElement.classList.contains("embed")&&st.mode!=="capture"?
+   [{x1:0,y1:0,x2:w,y2:64},{x1:w-140,y1:64,x2:w,y2:100},{x1:w-92,y1:h-52,x2:w,y2:h}]:obstacles.slice();
+  items.forEach(function(a){
+   var best=null,bd=1e9;
+   for(var dy=-20;dy<=20;dy++)for(var dx=-24;dx<=24;dx++){
+    var x=a.x+dx*11,y=a.y+dy*10,d=dx*dx*121+dy*dy*100;
+    if(d>=bd||x-a.tw/2<4||x+a.tw/2>w-4||y-a.th/2<4||y+a.th/2>h-4)continue;
+    if(fijas.some(function(o){return x+a.tw/2>o.x1&&x-a.tw/2<o.x2&&y+a.th/2>o.y1&&y-a.th/2<o.y2}))continue;
+    best={x:x,y:y};bd=d;
+   }
+   if(best){a.x=best.x;a.y=best.y}
+   fijas.push({x1:a.x-a.tw/2,y1:a.y-a.th/2,x2:a.x+a.tw/2,y2:a.y+a.th/2});
+  });
   lastLabels=items.map(function(it){
    return{id:it.id,text:it.text,x:it.x-it.tw/2,y:it.y-it.th/2,w:it.tw,h:it.th,
     anchorX:it.ax,anchorY:it.ay,lienzo:[w,h]};
@@ -2120,6 +2134,20 @@ function drawOverlay(cv,st,opts,sceneData){
        it.y=clamp(it.y,it.th/2+8,Math.max(it.th/2+8,h-it.th/2-10));
      });
    }
+  /* pasada final: cada etiqueta va al hueco libre más cercano (sin tapar botones ni otras) */
+  var fijas=document.documentElement.classList.contains("embed")&&st.mode!=="capture"?
+   [{x1:0,y1:0,x2:w,y2:64},{x1:w-140,y1:64,x2:w,y2:100},{x1:w-92,y1:h-52,x2:w,y2:h}]:obstacles.slice();
+  items.forEach(function(a){
+   var best=null,bd=1e9;
+   for(var dy=-20;dy<=20;dy++)for(var dx=-24;dx<=24;dx++){
+    var x=a.x+dx*11,y=a.y+dy*10,d=dx*dx*121+dy*dy*100;
+    if(d>=bd||x-a.tw/2<4||x+a.tw/2>w-4||y-a.th/2<4||y+a.th/2>h-4)continue;
+    if(fijas.some(function(o){return x+a.tw/2>o.x1&&x-a.tw/2<o.x2&&y+a.th/2>o.y1&&y-a.th/2<o.y2}))continue;
+    best={x:x,y:y};bd=d;
+   }
+   if(best){a.x=best.x;a.y=best.y}
+   fijas.push({x1:a.x-a.tw/2,y1:a.y-a.th/2,x2:a.x+a.tw/2,y2:a.y+a.th/2});
+  });
    lastLabels=items.map(function(it){return{id:it.id,text:it.text,x:it.x-it.tw/2,y:it.y-it.th/2,w:it.tw,h:it.th,anchorX:it.ax,anchorY:it.ay,lienzo:[w,h]}});
    items.forEach(function(it){
      if(Math.hypot(it.x-it.ax,it.y-it.ay)>20){

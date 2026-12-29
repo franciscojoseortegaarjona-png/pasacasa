@@ -44,8 +44,8 @@ function dibujar(d){
   R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
   $("v").prepend(R.domElement);
   const S=new T.Scene(),C=new T.PerspectiveCamera(45,1,.1,60),W=d.ancho,F=d.fondo,H=d.alto;
-  S.add(new T.HemisphereLight(0xfff8ee,0xcfae84,1.6));
-  const sol=new T.DirectionalLight(0xfff1d6,2);sol.position.set(3,6,4);sol.castShadow=true;
+  S.add(new T.HemisphereLight(0xffffff,0xc4bfb8,1.7));
+  const sol=new T.DirectionalLight(0xfffaf0,1.8);sol.position.set(3,6,4);sol.castShadow=true;
   sol.shadow.mapSize.set(1024,1024);sol.shadow.bias=-.0005;sol.shadow.normalBias=.03;S.add(sol);
   const mats={},mat=c=>mats[c]||(mats[c]=new T.MeshStandardMaterial({color:c,roughness:.9}));
   // coordenadas: x hacia el este, y hacia el sur, origen en la esquina noroeste
@@ -56,7 +56,7 @@ function dibujar(d){
   const casa=new T.Group();casa.position.set(-W/2,0,-F/2);S.add(casa);
   const filas=Math.ceil(F/.2);
   for(let i=0;i<filas;i++){
-    const c=new T.Color(d.colores.suelo).offsetHSL(0,0,((i*7)%5-2)*.018);
+    const c=new T.Color(d.colores.suelo).offsetHSL(0,0,((i*7)%5-2)*.007);
     caja(casa,0,i*F/filas,-.05,W,F/filas-.006,.05,"#"+c.getHexString());
   }
   const muros={norte:{L:W,p:(a,l)=>[a,-.1,l,.1],n:[0,-1]},sur:{L:W,p:(a,l)=>[a,F,l,.1],n:[0,1]},
@@ -68,11 +68,14 @@ function dibujar(d){
     let cur=0;
     for(const h of d.huecos.filter(h=>h.muro===nombre).sort((a,b)=>a.desde-b.desde)){
       tramo(cur,h.desde-cur,0,H,d.colores.pared);
-      const bajo=h.tipo==="ventana"?.95:0,alto=h.tipo==="ventana"?2.15:2.1;
+      const bal=h.tipo==="balconera",bajo=h.tipo==="ventana"?.95:bal?.08:0,alto=h.tipo==="ventana"?2.15:bal?2.2:2.1,marco=bal?"#E4E4E4":"#7A5233";
       tramo(h.desde,h.ancho,0,bajo,d.colores.pared);tramo(h.desde,h.ancho,alto,H-alto,d.colores.pared);
-      tramo(h.desde,.05,bajo,alto-bajo,"#7A5233");tramo(h.desde+h.ancho-.05,.05,bajo,alto-bajo,"#7A5233");
-      tramo(h.desde,h.ancho,alto-.05,.05,"#7A5233");
-      if(h.tipo==="ventana"){tramo(h.desde,h.ancho,bajo,.05,"#7A5233");tramo(h.desde+h.ancho/2-.02,.04,bajo,alto-bajo,"#7A5233");}
+      tramo(h.desde,.05,bajo,alto-bajo,marco);tramo(h.desde+h.ancho-.05,.05,bajo,alto-bajo,marco);
+      tramo(h.desde,h.ancho,alto-.05,.05,marco);
+      if(h.tipo==="ventana"){tramo(h.desde,h.ancho,bajo,.05,marco);tramo(h.desde+h.ancho/2-.02,.04,bajo,alto-bajo,marco);}
+      if(bal){tramo(h.desde,h.ancho,bajo,.07,marco);tramo(h.desde,h.ancho,.95,.09,marco);
+        const [x,y,w,f]=m.p(h.desde,h.ancho),nx=Math.abs(m.n[0]);
+        caja(g,x+(nx?.04:0),y+(nx?0:.04),bajo,nx?.02:w,nx?f:.02,alto-bajo,"#1C2430");}
       cur=h.desde+h.ancho;
     }
     tramo(cur,m.L-cur,0,H,d.colores.pared);
@@ -88,6 +91,12 @@ function dibujar(d){
     encimera:[2,.6,[[0,0,0,1,1,.86,"#E9E2D3"],[0,0,.86,1,1,.04,"#6E747C"]]],
     estanteria:[1,.35,[[0,0,0,.04,1,1.8,"#9A6A42"],[.96,0,0,.04,1,1.8,"#9A6A42"],[0,0,.05,1,1,.03,"#9A6A42"],[0,0,.6,1,1,.03,"#9A6A42"],[0,0,1.18,1,1,.03,"#9A6A42"],[0,0,1.77,1,1,.03,"#9A6A42"]]],
     alfombra:[2,1.4,[[0,0,.001,1,1,.012,"#C9653F"],[.06,.08,.003,.88,.84,.012,"#E6D8BC"]]],
+    armarioBlanco:[1.7,.6,[[0,0,0,1,.97,2.35,"#E9E9E7"],[.33,.97,0,.006,.03,2.35,"#9A9A98"],[.66,.97,0,.006,.03,2.35,"#9A9A98"],[.71,.98,1,.015,.03,.22,"#8C9094"]]],
+    muebleAzulejo:[.3,.8,[[.03,0,0,.97,1,1.05,"#8E8E8C"],...Array.from({length:30},(_,i)=>[0,(i%5)/5,Math.floor(i/5)*.175,.04,.195,.17,["#B9B4A4","#7D7B72","#CFC9B8","#98948A"][((i%5)*3+Math.floor(i/5)*2+i%3)%4]]),[.1,.08,1.05,.8,.35,.05,"#F2F2F0"],[.1,.55,1.05,.8,.35,.08,"#FFFFFF"]]],
+    escritorio:[1.3,.65,[[0,0,.74,1,1,.025,"#17181A"],[.05,.1,0,.04,.8,.74,"#B9BCC0"],[.91,.1,0,.04,.8,.74,"#B9BCC0"],[.12,.14,.765,.56,.05,.5,"#0C0D0F"],[.36,.1,.765,.08,.2,.03,"#0C0D0F"],[.72,.3,.765,.24,.34,.012,"#222428"],[.72,.3,.777,.24,.02,.2,"#0C0D0F"],[.4,.55,.765,.26,.34,.02,"#E8E6E0"],[.08,.65,.765,.06,.12,.28,"#BFD9EA"]]],
+    sillaGaming:[.6,.6,[[.45,.45,0,.1,.1,.42,"#222222"],[.15,.47,.04,.7,.06,.04,"#222222"],[.47,.15,.04,.06,.7,.04,"#222222"],[.08,.1,.42,.84,.85,.11,"#1A1A1C"],[.12,0,.53,.76,.16,.8,"#D8462B"],[.3,.15,.6,.4,.03,.65,"#1A1A1C"],[.1,.02,1.05,.8,.2,.3,"#D9D9D6"]]],
+    tabique:[.8,.1,[[0,0,0,1,1,2.5,"#E6E5E9"]]],
+    lampara:[.45,.45,[[.48,.48,2.2,.02,.02,.4,"#151515"],[.3,.3,2.14,.4,.4,.07,"#151515"],[.15,.15,2.04,.7,.7,.1,"#151515"],[0,0,1.96,1,1,.08,"#151515"],[.4,.4,1.9,.2,.2,.08,"#FFF6DA"]]],
     planta:[.4,.4,[[.2,.2,0,.6,.6,.35,"#B85A38"]]]
   };
   for(const q of d.muebles){
@@ -106,7 +115,7 @@ function dibujar(d){
   }
   let az=.6,el=.75,zoom=1;const dedos=new Map();let sep=0;
   function pinta(){
-    const lado=Math.max(W,F),dist=lado*2.1*Math.max(1,.95/C.aspect)*zoom;
+    const lado=Math.max(W,F),dist=lado*1.75*Math.max(1,.95/C.aspect)*zoom;
     C.position.set(Math.sin(az)*Math.cos(el)*dist,.8+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);C.lookAt(0,.7,0);
     // se ocultan los muros que quedan entre la cámara y la estancia
     for(const [g,[nx,nz]] of grupos) g.visible=!(nx*Math.sin(az)+nz*Math.cos(az)>.15);
